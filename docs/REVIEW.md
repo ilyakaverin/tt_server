@@ -222,3 +222,6 @@ Fresh-only installer and make target integrate wizard, user, snapshot, filter, C
 
 ### Stage 4.0.2 source review
 Reviewed installer against snapshot CLI, activation, certificate deployment and doctor. Tightened existing-unit refusal, socket inspection failure handling, bounded readiness retries and best-effort disabling of project units on startup failure. Source review only; syntax tooling and clean deployment not run. Partial state, upstream wizard behavior and external reachability remain unverified.
+
+### Stage 4.0.3 documentation
+Updated README, architecture and security to reflect actual experimental installer, upstream unpinned installation, management commands, maintenance, private backups, known limitations and deferred tests. No runtime changes. Alpha release pending.
