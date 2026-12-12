@@ -186,3 +186,6 @@ Operator started update service successfully: unchanged snapshot, 2.901 seconds 
 
 ### Stage 3.9.1 certificate audit
 Existing wizard-issued Let's Encrypt certificate is valid; certificate and key are root:trusttunnel mode 0640. Certbot and renewal timer absent, TCP port 80 has no listener. Plan standalone HTTP-01 renewal with a separate managed certificate and validated deployment hook. External port reachability and DNS still require verification. Existing endpoint certificate remains untouched during preparation.
+
+### Stage 3.9.1.1 Certbot installation
+Operator selected standalone HTTP-01 rather than webroot to keep renewal independent of optional nginx. Certbot 4.0.0 installed, packaged timer enabled and active, IPv4 DNS matches server, UFW inactive, all eight doctor checks passed. No endpoint restart. External HTTP-01 reachability remains to be verified using staging issuance.
