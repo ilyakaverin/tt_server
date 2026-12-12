@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
-.PHONY: help preflight deps check version install-trusttunnel website start stop restart status logs stats
+.PHONY: help preflight deps check version install-trusttunnel website start stop restart status logs stats doctor
 help:
-	@printf '%s\n' 'preflight  Check supported environment' 'deps       Install missing dependencies' 'check      Check environment and tools' 'version    Show project revision' 'install-trusttunnel  Install official endpoint and run setup wizard' 'website    Configure optional static website' 'start      Start VPN' 'stop       Stop VPN' 'restart    Restart VPN' 'status     Show component status' 'logs       Show recent VPN logs' 'stats      Show firewall counters'
+	@printf '%s\n' 'preflight  Check supported environment' 'deps       Install missing dependencies' 'check      Check environment and tools' 'version    Show project revision' 'install-trusttunnel  Install official endpoint and run setup wizard' 'website    Configure optional static website' 'start      Start VPN' 'stop       Stop VPN' 'restart    Restart VPN' 'status     Show component status' 'logs       Show recent VPN logs' 'stats      Show firewall counters' 'doctor     Diagnose server health'
 preflight:
 	@sh scripts/preflight.sh
 deps:
@@ -41,3 +41,6 @@ logs:
 
 stats:
 	@python3 -m lib.firewall_stats
+
+doctor:
+	@python3 -m lib.doctor
