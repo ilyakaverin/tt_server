@@ -24,3 +24,6 @@ Added a pure renderer for a separate inet tt_emergency output chain at priority 
 
 ## Stage 3.4.4.3 verification
 At d0de96c, 13 unit tests passed (0.011 s). Emergency table syntax, creation and removal passed in an isolated network namespace. Priority -150 rendered as mangle. Actual packet isolation, startup guard, automatic runtime detection and independent fail-closed remain unverified or unimplemented. Next: functional firewall tests in isolated namespaces.
+
+## Stage 3.4.5.1
+Added tests/firewall_egress.sh (404810f): disposable network namespaces, veth pair, documentation addresses, TCP/UDP echo probes, root control and dedicated test UID. Sixteen expected outcomes. Execution pending. Requires root, iproute2, nftables, Python and unshare/nsenter. Does not verify QUIC or inbound reply exceptions.
