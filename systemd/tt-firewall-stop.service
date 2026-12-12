@@ -1,0 +1,6 @@
+[Unit]
+Description=Stop TrustTunnel after firewall verification failure
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl stop trusttunnel.service
