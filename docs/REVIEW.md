@@ -201,3 +201,6 @@ Add single-main-host wizard-layout certificate deployment module and hook wrappe
 
 ### Stage 3.9.1.4 deployment verification
 Operator verified installed certificate serial matches managed lineage, both files root:trusttunnel mode 0640, local HTTPS HTTP/2 200 and all eight doctor checks passed. Deployment command output not supplied; rollback and crash recovery untested. Automatic hook installation remains pending.
+
+### Stage 3.9.1.5 renewal verification
+Deploy hook installed root-owned mode 0755. Certbot timer active; all eight doctor checks passed. certbot renew --dry-run --run-deploy-hooks succeeded and hook reported CERTIFICATE UNCHANGED. Stage 3.9.1 accepted on current host. Actual scheduled production renewal, changed-certificate renewal path and rollback remain unverified.
