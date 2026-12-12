@@ -63,3 +63,6 @@ Added nft_guard.py (6b1ba6b): under shared snapshot lock, compare live owned tab
 
 ### Stage 3.4.6.2 verification
 At cdb0361 all five guard checks passed: valid firewall, empty set rejection, missing rules rejection, missing table rejection and restored firewall. Expected missing-table error observed. Cumulative previously verified checks: 56. Core firewall development milestone complete; startup orchestration, automatic emergency stop, independent fail-closed and actual endpoint integration remain open. No host firewall changes. Next: pinned endpoint installation and signature verification.
+
+## Stage 3.5 — revised installation approach
+User chose upstream README installation and interactive setup wizard instead of custom downloader/config generator. Initial version argument with leading v caused a doubled prefix and HTTP 404. Subsequent wizard output confirms endpoint installed, configuration generated and production ACME HTTP-01 certificate issued. Exact installed version not yet verified; independent GPG verification omitted by user choice. No endpoint service startup confirmed. Certificate renewal, dedicated service identity, firewall activation and systemd integration remain open. No private deployment identifiers recorded.
