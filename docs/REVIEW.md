@@ -132,3 +132,6 @@ Pinned upstream v1.3.1 documents reverse proxy origin and path prefix settings. 
 
 ### Stage 3.6.10.2 package verification
 Nginx 1.28.3 and GNU Make 4.4.1 installed. Nginx remains masked and inactive, ports 80 and 8080 unused, endpoint active with existing listeners. Loopback origin configuration pending.
+
+### Stage 3.6.10.3 origin preparation
+Add loopback-only nginx static origin template. Initial local test uses a minimal HTML page; final content and endpoint routing remain pending. Disable only distribution default site on the dedicated test host, validate nginx configuration before starting. No endpoint configuration changes at this step.
