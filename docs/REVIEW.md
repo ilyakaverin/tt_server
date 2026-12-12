@@ -210,3 +210,6 @@ Operator deferred endpoint upgrades until a future iteration. Backlog: manual up
 
 ### Stage 3.9.3.1 backup preparation
 Add root-only local gzip tar backup with certificate and snapshot locks, temporary archive and readback before publication. Includes endpoint directory, configuration, active snapshot, optional Certbot/nginx/site and project units. Contains secrets; not encrypted or offsite. Certbot internal writes and external edits are not covered by project locks; not a full machine snapshot. Restore and live verification pending.
+
+### Stage 3.9.3.1 backup verification
+Operator verified local archive with gzip -t, root:root mode 0600, and all eight doctor checks passed. Backup creation output and timing not supplied. Archive contents and actual restoration remain unverified. Next: controlled restore procedure.
