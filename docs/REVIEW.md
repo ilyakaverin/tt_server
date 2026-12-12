@@ -60,3 +60,6 @@ At e7e255d all five activation checks passed in an isolated network namespace: i
 
 ## Stage 3.4.6.2
 Added nft_guard.py (6b1ba6b): under shared snapshot lock, compare live owned table JSON against independently rendered nftables reference in a temporary network namespace, ignoring handles and counters. Test 4b79f1b checks valid, empty set, missing rules/table and restoration. Execution pending. Requires root namespace privileges; reference rebuild overhead and JSON ordering may cause conservative failures. Does not inspect other tables or guarantee continuous protection; service stop, emergency orchestration and independent fail-closed remain open for systemd integration. No production changes.
+
+### Stage 3.4.6.2 verification
+At cdb0361 all five guard checks passed: valid firewall, empty set rejection, missing rules rejection, missing table rejection and restored firewall. Expected missing-table error observed. Cumulative previously verified checks: 56. Core firewall development milestone complete; startup orchestration, automatic emergency stop, independent fail-closed and actual endpoint integration remain open. No host firewall changes. Next: pinned endpoint installation and signature verification.
