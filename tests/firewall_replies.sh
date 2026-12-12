@@ -6,7 +6,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 printf '192.0.2.2/32\n' > "$work/ipv4.txt"
 printf '2001:db8:1::2/128\n' > "$work/ipv6.txt"
-python3 -m lib.nft_filter "$work" --uid 65534 --interface veth0 --address 192.0.2.1 --address 2001:db8:1::1 > "$work/filter.nft"
+python3 -m lib.nft_filter "$work" --uid 65534 --interface veth0 --address 192.0.2.1 --address 2001:db8:1::1 --port 18443 > "$work/filter.nft"
 python3 -m lib.nft_emergency --uid 65534 > "$work/emergency.nft"
 unshare --net -- bash -s -- "$work" <<'SH'
 set -euo pipefail
@@ -40,7 +40,7 @@ sel = selectors.DefaultSelector()
 for family, address in ((socket.AF_INET, "192.0.2.1"), (socket.AF_INET6, "2001:db8:1::1")):
     for kind in (socket.SOCK_STREAM, socket.SOCK_DGRAM):
         s = socket.socket(family, kind)
-        s.bind((address, 443))
+        s.bind((address, 18443))
         if kind == socket.SOCK_STREAM:
             s.listen()
         sel.register(s, selectors.EVENT_READ, kind)
@@ -69,7 +69,7 @@ for family, source, target in ((socket.AF_INET, "192.0.2.2", "192.0.2.1"), (sock
             with socket.socket(family, kind) as s:
                 s.settimeout(1)
                 s.bind((source, 0))
-                s.connect((target, 443))
+                s.connect((target, 18443))
                 if kind == socket.SOCK_DGRAM:
                     s.send(b"test")
                 actual = s.recv(2) == b"ok"
