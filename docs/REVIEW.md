@@ -141,3 +141,6 @@ Operator deployed actual static website instead of placeholder. Local HTTP retur
 
 ### Stage 3.6.10.4 reverse proxy verification
 Configured upstream reverse proxy with loopback origin and root path prefix, retaining existing main host configuration. Local TLS verification succeeded, HTTP/2 returned 200 with actual website content, endpoint active and original public listeners retained. Nginx remains loopback-only. Watchdog invocation showed no visible error; external browser, client filtering regression and boot persistence still pending. No claim of traffic indistinguishability.
+
+### Stage 3.6.10.5 optional website automation
+Operator reports external availability. Add optional website script and Make target, reuse existing compatible reverse proxy, enable nginx, verify local origin and watchdog. Existing checkout reused without automatic update. Endpoint configuration backup on new section insertion; nginx changes are not fully transactional. Intended for dedicated host. Existing-installation test pending; clean-install and reboot verification deferred.
