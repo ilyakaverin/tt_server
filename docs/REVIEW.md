@@ -51,3 +51,6 @@ Added tests/firewall_transaction.sh (bec2c80): real nftables in disposable netwo
 
 ### Stage 3.4.5.3 verification
 At bbcbdb2 all five kernel transaction checks passed: dual-stack update, atomic rejection of changed payload with nonexistent set, coordinator rollback, pending-marker recovery and chain preservation. Expected nftables error observed. Cumulative previously verified results: 13 unit tests, 16 egress probes, 12 reply/emergency probes and 5 transaction checks. No host firewall changes. Boot restoration, independent runtime fail-closed, power-loss durability and actual TrustTunnel/QUIC integration remain open.
+
+## Stage 3.4.6.1
+Added offline activation/restoration under shared store lock (1498163), using nft destroy and recreate of owned table in one transaction. Endpoint must be stopped by caller; this is not enforced yet. Initial pointer committed after kernel success; restoration uses verified active pointer and clears pending only after success. Emergency and unrelated tables untouched. Integration test 29a18a9 pending. Trusted directory ownership, startup orchestration and independent runtime fail-closed remain open.
