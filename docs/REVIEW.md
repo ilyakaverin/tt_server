@@ -81,3 +81,6 @@ Added scripts/prepare-storage.sh for root-owned mode 0700 persistent configurati
 
 ### Stage 3.6.4 verification
 Persistent checkout and storage preparation succeeded. Fresh source download and initial snapshot staging succeeded: 13,889 IPv4 and 10,016 IPv6 prefixes, 23,905 total, 412 KiB store. Snapshot identifier matches prior integration run. Observed root ownership and mode 0700 on private directories, mode 0600 lock, root-owned checkout mode 0755. Active pointer not yet published; firewall and endpoint not activated. Next: persistent filter parameters and startup restoration/check gate.
+
+## Stage 3.6.5
+Added firewall-ready shell entry and Python orchestration reading root-private JSON parameters, resolving service UID dynamically, activating verified snapshot and checking live table. Unit invokes shell explicitly. Initial host activation pending operator test. Gate assumes endpoint stopped; activation and check use separate locks. Runtime monitoring, boot verification, systemd sandbox compatibility and actual endpoint traffic tests remain pending. No live addresses committed.
