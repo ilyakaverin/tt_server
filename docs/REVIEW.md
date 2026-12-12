@@ -75,3 +75,6 @@ Confirmed installed endpoint 1.3.1 and inactive service. Upstream service templa
 
 ## Stage 3.6.3
 Added draft systemd/trusttunnel.service based on upstream template, dedicated identity, bind-service capability, read-only system protection and privileged startup gate. The referenced firewall-ready.sh is intentionally not yet implemented; service must not be installed or started until gate and boot restoration are wired. Unit syntax and endpoint runtime compatibility pending. Startup gate is not continuous fail-closed protection.
+
+## Stage 3.6.4 — storage preparation
+Added scripts/prepare-storage.sh for root-owned mode 0700 persistent configuration, list store, cache and backup directories. Next deploy a root-owned checkout, stage the initial snapshot and verify storage. No firewall activation or service startup in this step. Startup gate still pending; persistent store must be writable by privileged preparation outside read-only endpoint sandbox.
