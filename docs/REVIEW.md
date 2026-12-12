@@ -108,3 +108,6 @@ Watchdog units installed and manually invoked successfully. FIREWALL READY retur
 
 ### Stage 3.6.8.2 verification
 Timer started manually, not enabled at boot. Three automatic checks completed successfully at approximately 31-second start-to-start intervals, each taking about one second. Endpoint remained active and counters were retained: 130467 reply packets / 706140207 bytes, 1022 IPv4 drops and 124 IPv6 drops. Failure-triggered stop and recovery remain untested. Next test should preserve blocking while inducing a harmless ruleset mismatch, avoiding deliberate exposure of live traffic.
+
+### Stage 3.6.8.3 verification
+Live watchdog reported ruleset mismatch, exited nonzero and triggered OnFailure stop service. Endpoint inactive, TCP/UDP 443 no longer listening, original egress rules retained and SSH listeners/session preserved. Repeated checks triggered repeated stop calls. Ubuntu Apport produced a secondary traceback for an uncaught Python exception; improve expected-error handling before recovery test. Endpoint remains stopped. This demonstrates reactive shutdown, not zero-leak protection.
