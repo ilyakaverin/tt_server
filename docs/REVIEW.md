@@ -192,3 +192,6 @@ Operator selected standalone HTTP-01 rather than webroot to keep renewal indepen
 
 ### Stage 3.9.1.2 staging issuance
 Standalone HTTP-01 dry run succeeded against Let's Encrypt staging. External challenge reachability verified. Production issuance and deployment hook remain pending; existing endpoint certificate unchanged.
+
+### Stage 3.9.1.3 production issuance
+Certbot production ECDSA certificate issued successfully and managed lineage present. All eight doctor checks passed. Endpoint still uses wizard certificate; deployment and renewal hook pending. No private material or live domain recorded.
