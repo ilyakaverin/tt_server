@@ -15,3 +15,6 @@ Transaction coordinator uses shared store lock, verified snapshots, durable pend
 
 ## Open issues
 Initial activation and boot restoration of chains, trusted directory ownership, runtime fail-closed, mark collision, UDP expiry, QUIC migration, UID-less packets, dual-stack functional tests, and service integration remain unresolved. IP coverage is incomplete; shared infrastructure may be overblocked. No production deployment yet.
+
+## Stage 3.4.4.2 verification
+At ae8f203 all 12 unit tests passed on Ubuntu 26.04 (0.012 s). Transaction tests use an injected mock apply function; real kernel/disk recovery is not yet verified. Runtime fail-closed remains open.
