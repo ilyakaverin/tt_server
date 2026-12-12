@@ -66,3 +66,6 @@ At cdb0361 all five guard checks passed: valid firewall, empty set rejection, mi
 
 ## Stage 3.5 — revised installation approach
 User chose upstream README installation and interactive setup wizard instead of custom downloader/config generator. Initial version argument with leading v caused a doubled prefix and HTTP 404. Subsequent wizard output confirms endpoint installed, configuration generated and production ACME HTTP-01 certificate issued. Exact installed version not yet verified; independent GPG verification omitted by user choice. No endpoint service startup confirmed. Certificate renewal, dedicated service identity, firewall activation and systemd integration remain open. No private deployment identifiers recorded.
+
+### Installation target
+Added make install-trusttunnel: preflight, refuse existing endpoint/configuration, official upstream latest-release installer with pipeline failure checking, then interactive upstream setup wizard. No service activation. Requires existing bootstrap tools. Dry-run and existing-install refusal verification pending; fresh installation via Make not yet tested. Full make install orchestration deferred.
