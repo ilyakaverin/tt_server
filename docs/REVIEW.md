@@ -135,3 +135,6 @@ Nginx 1.28.3 and GNU Make 4.4.1 installed. Nginx remains masked and inactive, po
 
 ### Stage 3.6.10.3 origin preparation
 Add loopback-only nginx static origin template. Initial local test uses a minimal HTML page; final content and endpoint routing remain pending. Disable only distribution default site on the dedicated test host, validate nginx configuration before starting. No endpoint configuration changes at this step.
+
+### Stage 3.6.10.3 origin verification
+Operator deployed actual static website instead of placeholder. Local HTTP returned 200, nginx active and bound only to loopback port 8080, endpoint retained TCP/UDP 443 listeners. Final endpoint active-state command was interrupted; verify before integration. Public routing and boot persistence remain unverified.
