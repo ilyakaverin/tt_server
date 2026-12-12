@@ -1,9 +1,24 @@
 # Architecture
 
-Official endpoint v1.3.1 (commit 113cdc89559b9d2698e1477b3d0af89e95c0b7cf), verified release signature before installation. Dedicated static service UID; nftables OUTPUT filtering for IPv4/IPv6 with narrowly scoped ingress-reply exemption. No domain-filtering guarantee. Keep system resolver unchanged. ICMP tunneling initially disabled pending review; preserve host ICMPv6.
+The project uses the official TrustTunnel installer and interactive wizard. Endpoint 1.3.1 was exercised during development; the current installer follows upstream rather than pinning a version. No independent release-signature verification is implemented.
 
-Paths: /opt/tt-server (management), /opt/trusttunnel (endpoint), /etc/tt-server (configuration), /var/lib/tt-server (last-good lists), /var/cache/tt-server (downloads), /var/backups/tt-server (backups).
+The endpoint runs under a dedicated non-root UID with CAP_NET_BIND_SERVICE. nftables OUTPUT rules filter destination IPv4/IPv6 ranges for that UID, with a conntrack-marked ingress-reply exemption. The host resolver remains unchanged. ICMP and broader protocol coverage remain unverified.
 
-Candidate feeds: ipverse country and geo, XTLS in-ru; additional ASN feed pending license review. Validate and merge CIDRs, reject empty/default routes, apply both families atomically, retain last-good snapshot. No downloaded databases in Git.
+## Storage
 
-Installation order: preflight, backup, dependencies, base firewall preserving SSH, TLS, verified endpoint without autostart, configuration, isolation and validated lists, filter, service, local checks, open VPN ports, external tests, timer. Runtime fail-closed remains unresolved.
+- /opt/tt-server: management source
+- /opt/trusttunnel: endpoint and configuration
+- /etc/tt-server: firewall configuration
+- /var/lib/tt-server/lists: verified snapshots and active pointer
+- /var/cache/tt-server: temporary downloads
+- /var/backups/tt-server: private backups
+
+## Lists and lifecycle
+
+Feeds: ipverse country and geo lists and XTLS in-ru. Validate, normalize and merge CIDRs, reject empty/default routes and suspicious changes, stage content-addressed snapshots, apply both families in one nftables transaction, retain the last-good pointer. Kernel and disk updates are not jointly atomic; recovery uses the verified active snapshot.
+
+The endpoint service restores and verifies filtering before startup. A periodic watchdog checks the live table and requests shutdown on failure. The update timer refreshes lists daily. Certbot standalone HTTP-01 and a deploy hook manage certificate replacement. Optional nginx serves static files on loopback port 8080 through the endpoint reverse proxy.
+
+## Installation
+
+The experimental fresh-only installer checks prerequisites, runs the upstream wizard, configures permissions and interface addresses, stages and activates lists, provisions Certbot, installs units, starts services and runs local diagnostics. No general host firewall or complete rollback is implemented. Clean deployment and external reachability tests are pending.
