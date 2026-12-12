@@ -1,6 +1,7 @@
 """Check live filtering without modifying the ruleset."""
 import json
 import subprocess
+import sys
 from pathlib import Path
 from lib.nft_guard import check
 
@@ -12,4 +13,8 @@ def main():
     print("FIREWALL READY")
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+        print(f"FIREWALL CHECK FAILED: {exc}", file=sys.stderr)
+        sys.exit(1)
