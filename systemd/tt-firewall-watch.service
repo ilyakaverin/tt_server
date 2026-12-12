@@ -1,9 +1,11 @@
 [Unit]
+After=trusttunnel.service
 Description=Verify live TrustTunnel firewall
 OnFailure=tt-firewall-stop.service
 
 [Service]
 Type=oneshot
+ExecCondition=/usr/bin/systemctl is-active --quiet trusttunnel.service
 WorkingDirectory=/opt/tt-server
 ExecStart=/usr/bin/python3 -m lib.firewall_watch
 TimeoutStartSec=15s
