@@ -159,3 +159,6 @@ Operator verified help, status, logs, stop, start and restart targets. Endpoint 
 
 ### Stage 3.7.2 firewall statistics
 Add read-only stats target using verified active snapshot, shared snapshot lock and live nft JSON counters. Prefix counts describe snapshot, not independently verified kernel set contents. Counters reset on table recreation; not lifetime totals. JSON rule classification and live execution pending verification.
+
+### Stage 3.7.2 verification
+Operator ran make stats successfully against live nftables. Verified snapshot unchanged, 13889 IPv4 and 10016 IPv6 prefixes; reply counter 106 packets/40809 bytes, IPv4 drop 71 packets/4260 bytes, IPv6 drop zero. Live JSON classification passed on current host. Counters are not cumulative and zero drops do not establish filtering coverage.
