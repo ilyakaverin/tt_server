@@ -4,4 +4,4 @@ cd "$(dirname "$0")"
 sh scripts/preflight.sh
 sh scripts/dependencies.sh
 make check
-printf '%s\n' "Bootstrap complete. Endpoint installation is not implemented yet."
+printf '%s\n' "Bootstrap complete. Run make install on a fresh server only."
