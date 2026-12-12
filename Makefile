@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
-.PHONY: help preflight deps check version install-trusttunnel website
+.PHONY: help preflight deps check version install-trusttunnel website start stop restart status logs
 help:
-	@printf '%s\n' 'preflight  Check supported environment' 'deps       Install missing dependencies' 'check      Check environment and tools' 'version    Show project revision' 'install-trusttunnel  Install official endpoint and run setup wizard' 'website    Configure optional static website'
+	@printf '%s\n' 'preflight  Check supported environment' 'deps       Install missing dependencies' 'check      Check environment and tools' 'version    Show project revision' 'install-trusttunnel  Install official endpoint and run setup wizard' 'website    Configure optional static website' 'start      Start VPN' 'stop       Stop VPN' 'restart    Restart VPN' 'status     Show component status' 'logs       Show recent VPN logs'
 preflight:
 	@sh scripts/preflight.sh
 deps:
@@ -20,3 +20,21 @@ install-trusttunnel: preflight
 
 website: preflight
 	@bash scripts/website.sh
+
+start:
+	@systemctl start trusttunnel.service
+	@systemctl is-active trusttunnel.service
+
+stop:
+	@systemctl stop trusttunnel.service
+
+restart:
+	@systemctl restart trusttunnel.service
+	@systemctl is-active trusttunnel.service
+
+status:
+	@for unit in trusttunnel.service tt-firewall-watch.timer nginx.service; do printf '%s: ' "$$unit"; systemctl is-active "$$unit" || :; done
+	@systemctl list-timers --all tt-firewall-watch.timer --no-pager
+
+logs:
+	@journalctl -u trusttunnel.service -n 50 --no-pager
