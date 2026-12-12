@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
-.PHONY: help preflight deps check version install-trusttunnel
+.PHONY: help preflight deps check version install-trusttunnel website
 help:
-	@printf '%s\n' 'preflight  Check supported environment' 'deps       Install missing dependencies' 'check      Check environment and tools' 'version    Show project revision' 'install-trusttunnel  Install official endpoint and run setup wizard'
+	@printf '%s\n' 'preflight  Check supported environment' 'deps       Install missing dependencies' 'check      Check environment and tools' 'version    Show project revision' 'install-trusttunnel  Install official endpoint and run setup wizard' 'website    Configure optional static website'
 preflight:
 	@sh scripts/preflight.sh
 deps:
@@ -17,3 +17,6 @@ install-trusttunnel: preflight
 	@set -e; for f in trusttunnel_endpoint vpn.toml hosts.toml credentials.toml rules.toml certs; do if [ -e "/opt/trusttunnel/$$f" ] || [ -L "/opt/trusttunnel/$$f" ]; then echo 'Existing TrustTunnel installation or configuration; refusing to overwrite' >&2; exit 1; fi; done
 	@bash -o pipefail -c 'curl -fsSL https://raw.githubusercontent.com/TrustTunnel/TrustTunnel/refs/heads/master/scripts/install.sh | sh -s -'
 	@cd /opt/trusttunnel && test -x ./trusttunnel_endpoint && ./trusttunnel_endpoint --setup-wizard
+
+website: preflight
+	@bash scripts/website.sh
