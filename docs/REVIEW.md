@@ -42,3 +42,6 @@ Service failed to bind privileged port 443 after dropping privileges (Permission
 
 ### Second reply test attempt
 All four baseline reply probes passed. Emergency table recorded 3 drops/150 bytes, but the echo server terminated on UDP send PermissionError (EPERM), invalidating subsequent denial probes and recovery. Commit 01ccae6 handles send errors and checks server liveness before removing emergency rules. Full verification pending; production rules unchanged.
+
+### Stage 3.4.5.2 verification
+At b355862 all 12 reply/emergency/recovery probes passed over isolated veth namespaces for IPv4/IPv6 and TCP/UDP. Emergency drops: 6 packets/360 bytes; marked reply accepts: 16 packets/944 bytes. Server liveness check passed and connectivity recovered after emergency table removal. Combined with 3.4.5.1, 28 functional scenarios passed. Actual TrustTunnel/QUIC, UID-less packets, automatic runtime detection and independent fail-closed remain unverified. Next: kernel transaction and recovery integration tests. No host firewall changes.
