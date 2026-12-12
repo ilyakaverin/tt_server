@@ -207,3 +207,6 @@ Deploy hook installed root-owned mode 0755. Certbot timer active; all eight doct
 
 ### Stage 3.9.2 — deferred backlog
 Operator deferred endpoint upgrades until a future iteration. Backlog: manual upgrade from official releases, version selection, compatibility checks, binary backup, preservation of configuration and certificates, health verification and rollback. No automatic binary upgrades. No implementation in current scope. Proceed to backup and restore.
+
+### Stage 3.9.3.1 backup preparation
+Add root-only local gzip tar backup with certificate and snapshot locks, temporary archive and readback before publication. Includes endpoint directory, configuration, active snapshot, optional Certbot/nginx/site and project units. Contains secrets; not encrypted or offsite. Certbot internal writes and external edits are not covered by project locks; not a full machine snapshot. Restore and live verification pending.
