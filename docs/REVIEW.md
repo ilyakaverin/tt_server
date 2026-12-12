@@ -39,3 +39,6 @@ Added tests/firewall_replies.sh (fa6620e): isolated dual-stack TCP/UDP service u
 
 ### First reply test attempt
 Service failed to bind privileged port 443 after dropping privileges (PermissionError). Commit 43d86a4 changes the test listener, client and generated ingress rule to port 18443. No production firewall changes; rerun pending.
+
+### Second reply test attempt
+All four baseline reply probes passed. Emergency table recorded 3 drops/150 bytes, but the echo server terminated on UDP send PermissionError (EPERM), invalidating subsequent denial probes and recovery. Commit 01ccae6 handles send errors and checks server liveness before removing emergency rules. Full verification pending; production rules unchanged.
