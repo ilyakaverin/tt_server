@@ -105,3 +105,6 @@ Added read-only live check, systemd oneshot with 15-second timeout and OnFailure
 
 ### Stage 3.6.8.1 verification
 Watchdog units installed and manually invoked successfully. FIREWALL READY returned, oneshot completed normally, endpoint remained active. Wall-clock duration 0.939 seconds. Unit verification emitted unrelated XFS CPUAccounting deprecation warnings. Timer remains inactive; periodic operation and failure-triggered stop remain untested. Retain provisional 30-second interval.
+
+### Stage 3.6.8.2 verification
+Timer started manually, not enabled at boot. Three automatic checks completed successfully at approximately 31-second start-to-start intervals, each taking about one second. Endpoint remained active and counters were retained: 130467 reply packets / 706140207 bytes, 1022 IPv4 drops and 124 IPv6 drops. Failure-triggered stop and recovery remain untested. Next test should preserve blocking while inducing a harmless ruleset mismatch, avoiding deliberate exposure of live traffic.
