@@ -27,3 +27,6 @@ At d0de96c, 13 unit tests passed (0.011 s). Emergency table syntax, creation and
 
 ## Stage 3.4.5.1
 Added tests/firewall_egress.sh (404810f): disposable network namespaces, veth pair, documentation addresses, TCP/UDP echo probes, root control and dedicated test UID. Sixteen expected outcomes. Execution pending. Requires root, iproute2, nftables, Python and unshare/nsenter. Does not verify QUIC or inbound reply exceptions.
+
+### First egress test attempt
+Three root IPv4 probes passed; root UDP to the secondary address failed. Likely wildcard UDP reply source mismatch, not established by packet capture. Commit 17acdb4 binds separate echo sockets to each destination. Firewall code unchanged; rerun pending.
