@@ -117,3 +117,6 @@ Handle expected watchdog errors with concise stderr and exit status 1. Unexpecte
 
 ### Stage 3.6.8.4 verification
 Controlled recovery succeeded. Direct watchdog check reported concise mismatch and exit 1 without traceback. Endpoint startup restored owned table, removed test chain, returned FIREWALL READY and resumed IPv4 TCP/UDP listeners. Manual watchdog check passed and timer resumed. Recovery requires operator start; runtime protection remains reactive. Historical TLS SNI warnings unrelated to restoration. Boot persistence remains untested and disabled.
+
+### Stage 3.6.9 boot verification
+First reboot successful: endpoint and watchdog timer enabled and active, original snapshot retained, owned firewall restored, startup gate and watchdog passed, IPv4 TCP/UDP listeners present, SSH available, zero failed units. Watchdog began concurrently with endpoint startup; observed run succeeded but explicit ordering remains necessary to avoid a boot race. Post-reboot client acceptance not yet reported. Runtime protection remains reactive.
