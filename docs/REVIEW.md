@@ -78,3 +78,6 @@ Added draft systemd/trusttunnel.service based on upstream template, dedicated id
 
 ## Stage 3.6.4 — storage preparation
 Added scripts/prepare-storage.sh for root-owned mode 0700 persistent configuration, list store, cache and backup directories. Next deploy a root-owned checkout, stage the initial snapshot and verify storage. No firewall activation or service startup in this step. Startup gate still pending; persistent store must be writable by privileged preparation outside read-only endpoint sandbox.
+
+### Stage 3.6.4 verification
+Persistent checkout and storage preparation succeeded. Fresh source download and initial snapshot staging succeeded: 13,889 IPv4 and 10,016 IPv6 prefixes, 23,905 total, 412 KiB store. Snapshot identifier matches prior integration run. Observed root ownership and mode 0700 on private directories, mode 0600 lock, root-owned checkout mode 0755. Active pointer not yet published; firewall and endpoint not activated. Next: persistent filter parameters and startup restoration/check gate.
