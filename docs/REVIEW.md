@@ -54,3 +54,6 @@ At bbcbdb2 all five kernel transaction checks passed: dual-stack update, atomic 
 
 ## Stage 3.4.6.1
 Added offline activation/restoration under shared store lock (1498163), using nft destroy and recreate of owned table in one transaction. Endpoint must be stopped by caller; this is not enforced yet. Initial pointer committed after kernel success; restoration uses verified active pointer and clears pending only after success. Emergency and unrelated tables untouched. Integration test 29a18a9 pending. Trusted directory ownership, startup orchestration and independent runtime fail-closed remain open.
+
+### Stage 3.4.6.1 verification
+At e7e255d all five activation checks passed in an isolated network namespace: initial activation, offline restoration, replacement, corruption rejection and preservation of unrelated/emergency tables. Cumulative previously verified checks: 51. Actual reboot, endpoint stop enforcement, startup orchestration and independent runtime fail-closed remain open. No host firewall changes.
