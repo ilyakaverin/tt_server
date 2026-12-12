@@ -1,0 +1,11 @@
+[Unit]
+Description=Periodic TrustTunnel firewall verification
+
+[Timer]
+OnActiveSec=1s
+OnUnitInactiveSec=30s
+AccuracySec=1s
+Unit=tt-firewall-watch.service
+
+[Install]
+WantedBy=timers.target
