@@ -1,0 +1,74 @@
+"""Deploy the managed certificate for a single wizard-configured main host."""
+import fcntl
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import tomllib
+
+def run(*args):
+    return subprocess.check_output(args)
+
+def main():
+    if os.geteuid() != 0:
+        raise ValueError("root required")
+    os.umask(0o077)
+    root = Path("/opt/trusttunnel")
+    hosts = tomllib.loads((root / "hosts.toml").read_text())["main_hosts"]
+    if len(hosts) != 1:
+        raise ValueError("single main host required")
+    host = hosts[0]
+    domain = host["hostname"]
+    if not domain or any(c not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-" for c in domain) or domain in (".", ".."):
+        raise ValueError("invalid hostname")
+    if (host["cert_chain_path"], host["private_key_path"]) != ("certs/cert.pem", "certs/key.pem"):
+        raise ValueError("unsupported certificate layout")
+    lineage = Path("/etc/letsencrypt/live") / domain
+    if os.environ.get("RENEWED_LINEAGE", str(lineage)) != str(lineage):
+        return
+    cert, key = root / "certs/cert.pem", root / "certs/key.pem"
+    with open("/run/lock/tt-server-cert.lock", "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        with tempfile.TemporaryDirectory(prefix=".deploy-", dir=cert.parent) as tmp:
+            work = Path(tmp)
+            newcert, newkey = work / "cert.pem", work / "key.pem"
+            shutil.copyfile(lineage / "fullchain.pem", newcert)
+            shutil.copyfile(lineage / "privkey.pem", newkey)
+            run("openssl", "x509", "-in", str(newcert), "-noout", "-checkend", "604800")
+            run("openssl", "verify", "-purpose", "sslserver", "-verify_hostname", domain, "-untrusted", str(newcert), str(newcert))
+            if run("openssl", "x509", "-in", str(newcert), "-pubkey", "-noout") != run("openssl", "pkey", "-in", str(newkey), "-pubout"):
+                raise ValueError("certificate/key mismatch")
+            if cert.read_bytes() == newcert.read_bytes() and key.read_bytes() == newkey.read_bytes():
+                print("CERTIFICATE UNCHANGED")
+                return
+            backup = Path(tempfile.mkdtemp(prefix="cert-", dir="/var/backups/tt-server"))
+            for old, new in ((cert, newcert), (key, newkey)):
+                shutil.copy2(old, backup / old.name)
+                os.chown(new, 0, old.stat().st_gid)
+                new.chmod(0o640)
+            running = subprocess.run(["systemctl", "is-active", "--quiet", "trusttunnel.service"]).returncode == 0
+            try:
+                if running:
+                    run("systemctl", "stop", "trusttunnel.service")
+                os.replace(newcert, cert)
+                os.replace(newkey, key)
+                if running:
+                    run("systemctl", "start", "trusttunnel.service")
+                    run("systemctl", "is-active", "trusttunnel.service")
+                    run("python3", "-m", "lib.doctor")
+            except Exception:
+                run("systemctl", "stop", "trusttunnel.service")
+                for old in (cert, key):
+                    restored = work / ("restore-" + old.name)
+                    shutil.copy2(backup / old.name, restored)
+                    shutil.chown(restored, user="root", group="trusttunnel")
+                    restored.chmod(0o640)
+                    os.replace(restored, old)
+                if running:
+                    run("systemctl", "start", "trusttunnel.service")
+                raise
+            print("CERTIFICATE DEPLOYED")
+
+if __name__ == "__main__":
+    main()
