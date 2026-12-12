@@ -30,3 +30,6 @@ Added tests/firewall_egress.sh (404810f): disposable network namespaces, veth pa
 
 ### First egress test attempt
 Three root IPv4 probes passed; root UDP to the secondary address failed. Likely wildcard UDP reply source mismatch, not established by packet capture. Commit 17acdb4 binds separate echo sockets to each destination. Firewall code unchanged; rerun pending.
+
+### Stage 3.4.5.1 verification
+At c663632 all 16 functional probes passed across isolated veth namespaces. Root controls and ordinary destinations passed for both families and TCP/UDP; unwanted destinations were blocked for test UID 65534. Drop counters: IPv4 2 packets/92 bytes, IPv6 2 packets/132 bytes. Reply exception counter remained zero, as expected for this test. Inbound reply exceptions, emergency isolation, QUIC and runtime fail-closed remain unverified. No host firewall changes.
