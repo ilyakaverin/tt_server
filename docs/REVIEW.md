@@ -120,3 +120,6 @@ Controlled recovery succeeded. Direct watchdog check reported concise mismatch a
 
 ### Stage 3.6.9 boot verification
 First reboot successful: endpoint and watchdog timer enabled and active, original snapshot retained, owned firewall restored, startup gate and watchdog passed, IPv4 TCP/UDP listeners present, SSH available, zero failed units. Watchdog began concurrently with endpoint startup; observed run succeeded but explicit ordering remains necessary to avoid a boot race. Post-reboot client acceptance not yet reported. Runtime protection remains reactive.
+
+### Stage 3.6.9 ordering correction
+Operator confirmed post-reboot client acceptance. Add After=trusttunnel.service and ExecCondition checking active endpoint to watchdog unit; avoid concurrent startup checks and repeated stop requests while inactive. Deployment and reboot retest pending. Optional website target requested for subsequent stage; not implemented yet.
