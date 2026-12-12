@@ -1,0 +1,3 @@
+# Security
+
+Do not deploy yet. IP filtering is not complete service/domain filtering. Shared hosting and CDN addresses can cause overblocking. UID-based filtering and conntrack reply exceptions require real-interface and QUIC tests. Boot ordering alone does not ensure runtime fail-closed behavior. Preserve SSH, unrelated firewall rules and host ICMPv6. Never log packet payloads or credentials. Verify release signatures against the pinned upstream fingerprint; do not pipe remote scripts to a shell. Use restricted certificate and credential permissions. Updates must preserve last-good rules on failure.

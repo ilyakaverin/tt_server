@@ -1,0 +1,9 @@
+*.pem
+*.key
+.env
+*.local.toml
+__pycache__/
+*.pyc
+/cache/
+/data/
+/backups/
