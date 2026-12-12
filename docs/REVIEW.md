@@ -102,3 +102,6 @@ Operator confirmed after disabling client bypass that tested unwanted websites b
 
 ## Stage 3.6.8 — runtime watchdog draft
 Added read-only live check, systemd oneshot with 15-second timeout and OnFailure stop unit, and timer with 30-second delay after check completion. Explicit systemctl stop suppresses automatic restart. Reactive protection only: traffic may escape between checks or during stop; not independent fail-closed. Timer failure or disablement is not covered. Initial healthy-path deployment test pending; destructive fault test deferred to a separate controlled step. Interval provisional pending measured overhead.
+
+### Stage 3.6.8.1 verification
+Watchdog units installed and manually invoked successfully. FIREWALL READY returned, oneshot completed normally, endpoint remained active. Wall-clock duration 0.939 seconds. Unit verification emitted unrelated XFS CPUAccounting deprecation warnings. Timer remains inactive; periodic operation and failure-triggered stop remain untested. Retain provisional 30-second interval.
