@@ -165,3 +165,6 @@ Operator ran make stats successfully against live nftables. Verified snapshot un
 
 ### Stage 3.7.3 scope decision
 Operator declined block/allow commands. Filtering remains mandatory; no supported bypass mode or persistent toggle will be introduced. Skip this stage and proceed to diagnostics.
+
+### Stage 3.7.4 diagnostics
+Add doctor target checking environment, endpoint, watchdog timer, verified snapshot and live firewall, endpoint TCP/UDP listeners, wizard certificate expiry and enabled optional nginx origin. Uses existing guard directly without invoking watchdog failure action. No service changes. Certificate path assumes current wizard layout; no external connectivity or certificate chain verification. Live test pending.
