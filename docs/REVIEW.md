@@ -45,3 +45,6 @@ All four baseline reply probes passed. Emergency table recorded 3 drops/150 byte
 
 ### Stage 3.4.5.2 verification
 At b355862 all 12 reply/emergency/recovery probes passed over isolated veth namespaces for IPv4/IPv6 and TCP/UDP. Emergency drops: 6 packets/360 bytes; marked reply accepts: 16 packets/944 bytes. Server liveness check passed and connectivity recovered after emergency table removal. Combined with 3.4.5.1, 28 functional scenarios passed. Actual TrustTunnel/QUIC, UID-less packets, automatic runtime detection and independent fail-closed remain unverified. Next: kernel transaction and recovery integration tests. No host firewall changes.
+
+## Stage 3.4.5.3
+Added tests/firewall_transaction.sh (bec2c80): real nftables in disposable network namespace, dual-stack snapshot update, invalid changed-payload transaction, coordinator rollback, simulated pending-marker recovery and chain preservation. Execution pending. Does not simulate power loss or verify boot restoration or continuous packet filtering during update.
