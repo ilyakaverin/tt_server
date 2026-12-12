@@ -153,3 +153,6 @@ Operator reran make website: Ubuntu 26.04 preflight passed, nginx syntax and con
 
 ### Stage 3.7.1 basic operational commands
 Add start, stop, restart, status and logs Make targets using existing systemd units. Startup gate remains unchanged; stopping VPN leaves firewall and watchdog timer intact. Status is informational, not a health assertion. Logs show last 50 endpoint journal lines. Deployment verification pending.
+
+### Stage 3.7.1 verification
+Operator verified help, status, logs, stop, start and restart targets. Endpoint became inactive on stop and active on start/restart; nginx and watchdog timer remained active. Subsequent manual watchdog invocation reported FIREWALL READY and local HTTPS returned HTTP/2 200. Historical IP-as-SNI warnings observed, no current service failure. External client regression not repeated at this stage.
