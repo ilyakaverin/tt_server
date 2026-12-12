@@ -195,3 +195,6 @@ Standalone HTTP-01 dry run succeeded against Let's Encrypt staging. External cha
 
 ### Stage 3.9.1.3 production issuance
 Certbot production ECDSA certificate issued successfully and managed lineage present. All eight doctor checks passed. Endpoint still uses wizard certificate; deployment and renewal hook pending. No private material or live domain recorded.
+
+### Stage 3.9.1.4 deployment preparation
+Add single-main-host wizard-layout certificate deployment module and hook wrapper. Validate chain, hostname, expiry and key match; retain root-only backup; stop running endpoint during pair replacement, start and run doctor, attempt rollback on failure. Unrelated lineages skipped. Pair replacement is not crash-atomic; immediate service checks do not prove external TLS readiness. Live test pending before installing hook.
