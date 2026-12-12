@@ -96,3 +96,6 @@ Operator reported live egress counters: reply exception 1076 packets / 738833 by
 
 ### Stage 3.6.7 follow-up
 Operator identified client bypass enabled during an unexpected website access. Server DNS sample showed all 18 returned addresses for four tested unwanted hostnames covered by snapshot, and none of ten addresses for control hostname covered. Subsequent counters: 3545 reply packets, 418 IPv4 drops, 88 IPv6 drops. Client website outcomes after bypass correction not explicitly confirmed; stage remains open.
+
+### Stage 3.6.7 acceptance
+Operator confirmed after disabling client bypass that tested unwanted websites became inaccessible while ordinary websites remained accessible. Basic live client acceptance passed, supported by dual-stack drop counters. This verifies tested destinations only; protocol-specific QUIC tests, runtime failure handling and reboot restoration remain pending. Client traffic outside the tunnel is outside server enforcement.
