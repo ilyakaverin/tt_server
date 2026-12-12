@@ -69,3 +69,6 @@ User chose upstream README installation and interactive setup wizard instead of 
 
 ### Installation target
 Added make install-trusttunnel: preflight, refuse existing endpoint/configuration, official upstream latest-release installer with pipeline failure checking, then interactive upstream setup wizard. No service activation. Requires existing bootstrap tools. Dry-run and existing-install refusal verification pending; fresh installation via Make not yet tested. Full make install orchestration deferred.
+
+## Stage 3.6.1–3.6.2
+Confirmed installed endpoint 1.3.1 and inactive service. Upstream service template runs as root by default. Created dedicated non-login system identity and restricted configuration/certificate permissions to root ownership and service-group read access. All six manual read/non-write checks and unprivileged version invocation passed. Added scripts/endpoint-user.sh to automate the procedure; script itself not yet tested. UID must be resolved dynamically. Service capabilities, runtime configuration compatibility and firewall startup ordering remain pending.
