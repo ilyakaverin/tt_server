@@ -171,3 +171,6 @@ Add doctor target checking environment, endpoint, watchdog timer, verified snaps
 
 ### Stage 3.7.4 verification
 Operator ran make doctor on Ubuntu 26.04: all eight checks passed, DOCTOR OK, exit status 0. Local diagnostics accepted; external reachability and negative-path diagnostic tests remain unverified. Stage 3.7 closed with mandatory filtering and no toggle commands. Next: automatic IP list updates.
+
+### Stage 3.8.1 manual update orchestration
+Add update command with nonblocking outer update lock, temporary download directory, pre/post guard, baseline validation and existing transactional set coordinator. Unchanged snapshot skips kernel mutation when no pending marker. No endpoint restart requested. Failed downloads leave active data untouched; disk/kernel commit is not globally atomic, recovery failures remain possible and watchdog is reactive. Live verification pending; timer not yet installed.
