@@ -144,3 +144,6 @@ Configured upstream reverse proxy with loopback origin and root path prefix, ret
 
 ### Stage 3.6.10.5 optional website automation
 Operator reports external availability. Add optional website script and Make target, reuse existing compatible reverse proxy, enable nginx, verify local origin and watchdog. Existing checkout reused without automatic update. Endpoint configuration backup on new section insertion; nginx changes are not fully transactional. Intended for dedicated host. Existing-installation test pending; clean-install and reboot verification deferred.
+
+### Stage 3.6.10.5 post-setup verification
+Nginx enabled and active, endpoint active with unchanged PID, local HTTPS HTTP/2 200, origin loopback-only, original public listeners retained. Operator supplied post-setup checks but not Make command output; exit status not independently confirmed. Clean-install, repeat execution and reboot tests remain pending.
