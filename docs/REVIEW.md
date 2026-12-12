@@ -177,3 +177,6 @@ Add update command with nonblocking outer update lock, temporary download direct
 
 ### Stage 3.8.1 live verification
 Manual update completed in 3.401 seconds with exit status 0. All sources fetched and validated; snapshot unchanged (13889 IPv4 and 10016 IPv6 prefixes). Endpoint PID and firewall counters unchanged; all eight doctor checks passed. Live changed-snapshot and download-failure paths remain unverified in the orchestration layer; transaction tests previously passed in isolation. Next: automatic update timer.
+
+### Stage 3.8.2 scheduled updates
+Add oneshot update service and persistent daily timer at 04:00 UTC with randomized delay up to 30 minutes. Reuse manual update module and shared update lock. Service orders after network-online and endpoint if queued; does not start endpoint. Existing firewall must pass guard. Failed refresh is logged; no automatic retry until next scheduled run. Installation and live verification pending.
