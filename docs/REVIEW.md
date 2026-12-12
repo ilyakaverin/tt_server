@@ -1,0 +1,17 @@
+# Development review
+
+Public summary; live infrastructure identifiers and private logs omitted.
+
+## Verified on Ubuntu 26.04 x86_64
+- Bootstrap scaffold exists; installation not yet tested.
+- Three upstream sources downloaded and normalized: 13,889 IPv4 and 10,016 IPv6 prefixes in tested snapshot.
+- Snapshot integrity, idempotency and corruption rejection passed.
+- nftables set and UID/conntrack filter generators passed syntax checks in isolated namespaces.
+- Atomic set replacement passed; invalid transaction rejected. Stronger rollback test with changed payload remains pending.
+- At c7a4cf6: 11 unit tests passed.
+
+## Current stage 3.4.4.2
+Transaction coordinator uses shared store lock, verified snapshots, durable pending marker, atomic kernel set replacement and committed active pointer. Recovery reapplies active snapshot. New tests pending.
+
+## Open issues
+Initial activation and boot restoration of chains, trusted directory ownership, runtime fail-closed, mark collision, UDP expiry, QUIC migration, UID-less packets, dual-stack functional tests, and service integration remain unresolved. IP coverage is incomplete; shared infrastructure may be overblocked. No production deployment yet.
