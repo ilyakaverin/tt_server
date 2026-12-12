@@ -90,3 +90,6 @@ Initial production activation succeeded at 3bb17ee. Persistent parameters genera
 
 ## Stage 3.6.6 verification
 First endpoint startup succeeded under custom systemd unit. ExecStartPre returned FIREWALL READY and endpoint runs as dedicated non-root identity. TCP and UDP listen on IPv4 wildcard port 443; IPv6 inbound listener not present. Owned egress rules remain loaded. Idle RSS 7216 KiB, CPU 0.0%, two tasks, unit peak memory 62.8 MiB including startup preparation. No critical startup errors observed. Autostart disabled. Real client traffic, QUIC, IPv6 outbound, ICMP configuration and runtime fail-closed still require verification. No deployment identifiers recorded.
+
+## Stage 3.6.7 — initial live traffic evidence
+Operator reported live egress counters: reply exception 1076 packets / 738833 bytes; blocked IPv4 192 packets / 11520 bytes; blocked IPv6 54 packets / 4320 bytes. Both destination sets matched and dropped real endpoint traffic. Individual website outcomes and protocol-specific behavior not yet reported; no claim of complete destination coverage. Stage remains open pending client observations.
