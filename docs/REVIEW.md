@@ -93,3 +93,6 @@ First endpoint startup succeeded under custom systemd unit. ExecStartPre returne
 
 ## Stage 3.6.7 — initial live traffic evidence
 Operator reported live egress counters: reply exception 1076 packets / 738833 bytes; blocked IPv4 192 packets / 11520 bytes; blocked IPv6 54 packets / 4320 bytes. Both destination sets matched and dropped real endpoint traffic. Individual website outcomes and protocol-specific behavior not yet reported; no claim of complete destination coverage. Stage remains open pending client observations.
+
+### Stage 3.6.7 follow-up
+Operator identified client bypass enabled during an unexpected website access. Server DNS sample showed all 18 returned addresses for four tested unwanted hostnames covered by snapshot, and none of ten addresses for control hostname covered. Subsequent counters: 3545 reply packets, 418 IPv4 drops, 88 IPv6 drops. Client website outcomes after bypass correction not explicitly confirmed; stage remains open.
