@@ -174,3 +174,6 @@ Operator ran make doctor on Ubuntu 26.04: all eight checks passed, DOCTOR OK, ex
 
 ### Stage 3.8.1 manual update orchestration
 Add update command with nonblocking outer update lock, temporary download directory, pre/post guard, baseline validation and existing transactional set coordinator. Unchanged snapshot skips kernel mutation when no pending marker. No endpoint restart requested. Failed downloads leave active data untouched; disk/kernel commit is not globally atomic, recovery failures remain possible and watchdog is reactive. Live verification pending; timer not yet installed.
+
+### Stage 3.8.1 live verification
+Manual update completed in 3.401 seconds with exit status 0. All sources fetched and validated; snapshot unchanged (13889 IPv4 and 10016 IPv6 prefixes). Endpoint PID and firewall counters unchanged; all eight doctor checks passed. Live changed-snapshot and download-failure paths remain unverified in the orchestration layer; transaction tests previously passed in isolation. Next: automatic update timer.
