@@ -36,3 +36,6 @@ At c663632 all 16 functional probes passed across isolated veth namespaces. Root
 
 ## Stage 3.4.5.2
 Added tests/firewall_replies.sh (fa6620e): isolated dual-stack TCP/UDP service under test UID, probes from unwanted addresses before, during and after emergency isolation. Twelve expected outcomes. Execution pending. Outbound initiation was tested separately in 3.4.5.1. Actual QUIC, UID-less packets and independent fail-closed remain open.
+
+### First reply test attempt
+Service failed to bind privileged port 443 after dropping privileges (PermissionError). Commit 43d86a4 changes the test listener, client and generated ingress rule to port 18443. No production firewall changes; rerun pending.
