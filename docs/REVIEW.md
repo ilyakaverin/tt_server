@@ -72,3 +72,6 @@ Added make install-trusttunnel: preflight, refuse existing endpoint/configuratio
 
 ## Stage 3.6.1–3.6.2
 Confirmed installed endpoint 1.3.1 and inactive service. Upstream service template runs as root by default. Created dedicated non-login system identity and restricted configuration/certificate permissions to root ownership and service-group read access. All six manual read/non-write checks and unprivileged version invocation passed. Added scripts/endpoint-user.sh to automate the procedure; script itself not yet tested. UID must be resolved dynamically. Service capabilities, runtime configuration compatibility and firewall startup ordering remain pending.
+
+## Stage 3.6.3
+Added draft systemd/trusttunnel.service based on upstream template, dedicated identity, bind-service capability, read-only system protection and privileged startup gate. The referenced firewall-ready.sh is intentionally not yet implemented; service must not be installed or started until gate and boot restoration are wired. Unit syntax and endpoint runtime compatibility pending. Startup gate is not continuous fail-closed protection.
