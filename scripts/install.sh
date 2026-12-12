@@ -8,9 +8,11 @@ flock -n 9
 for p in /opt/trusttunnel /etc/tt-server/firewall.json /var/lib/tt-server/lists/active /etc/systemd/system/trusttunnel.service; do
     if [[ -e "$p" || -L "$p" ]]; then echo "Existing installation: $p" >&2; exit 1; fi
 done
-if systemctl is-active --quiet trusttunnel.service; then exit 1; fi
+if [[ "$(systemctl show -p LoadState --value trusttunnel.service)" != not-found ]]; then echo "Existing endpoint unit" >&2; exit 1; fi
 make deps
-if [[ -n "$(ss -H -ltn 'sport = :80 or sport = :443')" || -n "$(ss -H -lun 'sport = :443')" ]]; then exit 1; fi
+tcp=$(ss -H -ltn 'sport = :80 or sport = :443')
+udp=$(ss -H -lun 'sport = :443')
+if [[ -n "$tcp" || -n "$udp" ]]; then echo "Required port occupied" >&2; exit 1; fi
 if nft list table inet tt_filter >/dev/null 2>&1; then exit 1; fi
 sh scripts/prepare-storage.sh
 echo 'Wizard: use 0.0.0.0:443, one main hostname and default certificate paths.'
@@ -54,10 +56,14 @@ for unit in trusttunnel.service tt-firewall-watch.service tt-firewall-watch.time
     install -m 0644 "systemd/$unit" /etc/systemd/system/
 done
 systemctl daemon-reload
-trap 'systemctl stop trusttunnel.service tt-firewall-watch.timer || :; rm -rf -- "$work"' EXIT
+trap 'systemctl disable --now trusttunnel.service tt-firewall-watch.timer tt-update.timer || :; rm -rf -- "$work"' EXIT
 systemctl start trusttunnel.service
 systemctl start tt-firewall-watch.timer
-make doctor
+for attempt in {1..10}; do
+    if make doctor; then break; fi
+    if [[ "$attempt" == 10 ]]; then exit 1; fi
+    sleep 1
+done
 systemctl enable trusttunnel.service tt-firewall-watch.timer
 systemctl enable --now tt-update.timer certbot.timer
 trap 'rm -rf -- "$work"' EXIT
