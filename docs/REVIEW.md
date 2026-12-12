@@ -168,3 +168,6 @@ Operator declined block/allow commands. Filtering remains mandatory; no supporte
 
 ### Stage 3.7.4 diagnostics
 Add doctor target checking environment, endpoint, watchdog timer, verified snapshot and live firewall, endpoint TCP/UDP listeners, wizard certificate expiry and enabled optional nginx origin. Uses existing guard directly without invoking watchdog failure action. No service changes. Certificate path assumes current wizard layout; no external connectivity or certificate chain verification. Live test pending.
+
+### Stage 3.7.4 verification
+Operator ran make doctor on Ubuntu 26.04: all eight checks passed, DOCTOR OK, exit status 0. Local diagnostics accepted; external reachability and negative-path diagnostic tests remain unverified. Stage 3.7 closed with mandatory filtering and no toggle commands. Next: automatic IP list updates.
