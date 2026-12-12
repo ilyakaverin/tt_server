@@ -1,0 +1,9 @@
+[Unit]
+Description=Verify live TrustTunnel firewall
+OnFailure=tt-firewall-stop.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/tt-server
+ExecStart=/usr/bin/python3 -m lib.firewall_watch
+TimeoutStartSec=15s
