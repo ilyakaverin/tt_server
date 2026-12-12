@@ -204,3 +204,6 @@ Operator verified installed certificate serial matches managed lineage, both fil
 
 ### Stage 3.9.1.5 renewal verification
 Deploy hook installed root-owned mode 0755. Certbot timer active; all eight doctor checks passed. certbot renew --dry-run --run-deploy-hooks succeeded and hook reported CERTIFICATE UNCHANGED. Stage 3.9.1 accepted on current host. Actual scheduled production renewal, changed-certificate renewal path and rollback remain unverified.
+
+### Stage 3.9.2 — deferred backlog
+Operator deferred endpoint upgrades until a future iteration. Backlog: manual upgrade from official releases, version selection, compatibility checks, binary backup, preservation of configuration and certificates, health verification and rollback. No automatic binary upgrades. No implementation in current scope. Proceed to backup and restore.
