@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh TrustTunnel IP lists
+Wants=network-online.target
+After=network-online.target trusttunnel.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/tt-server
+ExecStart=/usr/bin/python3 -m lib.firewall_update
+TimeoutStartSec=30min
+UMask=0077
