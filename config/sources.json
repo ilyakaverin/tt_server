@@ -1,0 +1,8 @@
+{
+  "country4": "https://raw.githubusercontent.com/ipverse/country-ip-blocks/master/country/ru/ipv4-aggregated.txt",
+  "country6": "https://raw.githubusercontent.com/ipverse/country-ip-blocks/master/country/ru/ipv6-aggregated.txt",
+  "geo4": "https://raw.githubusercontent.com/ipverse/geo-ip-blocks/master/country/ru/ru-ipv4.txt",
+  "geo6": "https://raw.githubusercontent.com/ipverse/geo-ip-blocks/master/country/ru/ru-ipv6.txt",
+  "xtls": "https://raw.githubusercontent.com/XTLS/Xray-rules-dat/release/geoip/dat/in-ru.dat.gz",
+  "xtls_checksum": "https://raw.githubusercontent.com/XTLS/Xray-rules-dat/release/geoip/dat/in-ru.dat.gz.sha256sum"
+}
