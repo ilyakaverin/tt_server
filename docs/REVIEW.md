@@ -111,3 +111,6 @@ Timer started manually, not enabled at boot. Three automatic checks completed su
 
 ### Stage 3.6.8.3 verification
 Live watchdog reported ruleset mismatch, exited nonzero and triggered OnFailure stop service. Endpoint inactive, TCP/UDP 443 no longer listening, original egress rules retained and SSH listeners/session preserved. Repeated checks triggered repeated stop calls. Ubuntu Apport produced a secondary traceback for an uncaught Python exception; improve expected-error handling before recovery test. Endpoint remains stopped. This demonstrates reactive shutdown, not zero-leak protection.
+
+### Stage 3.6.8.4 recovery preparation
+Handle expected watchdog errors with concise stderr and exit status 1. Unexpected exceptions still fail the service. Recovery procedure pauses timer, drains watchdog/stop jobs, confirms mismatch with direct check, then starts endpoint through existing restore gate, verifies live table and resumes timer. Counters reset on table replacement. Operator verification pending.
