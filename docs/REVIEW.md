@@ -150,3 +150,6 @@ Nginx enabled and active, endpoint active with unchanged PID, local HTTPS HTTP/2
 
 ### Stage 3.6.10.5 repeat execution verification
 Operator reran make website: Ubuntu 26.04 preflight passed, nginx syntax and configuration tests passed, service enable completed, WEBSITE READY printed, exit status 0. Existing-installation repeat execution accepted. Stage 3.6 complete for current host; clean installation and reboot regression deferred to final testing. Next stage: operational Make targets.
+
+### Stage 3.7.1 basic operational commands
+Add start, stop, restart, status and logs Make targets using existing systemd units. Startup gate remains unchanged; stopping VPN leaves firewall and watchdog timer intact. Status is informational, not a health assertion. Logs show last 50 endpoint journal lines. Deployment verification pending.
