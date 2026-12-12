@@ -216,3 +216,6 @@ Operator verified local archive with gzip -t, root:root mode 0600, and all eight
 
 ### Stage 3.9.3.2 — deferred backlog
 Operator deferred automated restore. Retain make backup. Future work: archive validation, safe extraction, explicit confirmation, pre-restore backup, service coordination, restoration and rollback tests. No restore implementation in current scope. Proceed to final installation integration.
+
+### Stage 4.0.1 experimental installer
+Fresh-only installer and make target integrate wizard, user, snapshot, filter, Certbot and units. Existing installation refused. Clean VPS tests deferred by operator. No base host firewall changes; partial failure recovery manual. Static and runtime validation pending. Not for production upgrade.
