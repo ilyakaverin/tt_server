@@ -87,3 +87,6 @@ Added firewall-ready shell entry and Python orchestration reading root-private J
 
 ### Stage 3.6.5 verification
 Initial production activation succeeded at 3bb17ee. Persistent parameters generated locally; active snapshot published; FIREWALL READY returned. Observed owned table with four dual-stack TCP/UDP ingress marking rules and three UID-scoped egress rules (reply exception and two blocked sets). Counters zero before endpoint startup. SSH listeners remained present and operator session continued. No live addresses recorded. Actual endpoint traffic, service startup sandbox, reboot restoration and runtime protection remain unverified.
+
+## Stage 3.6.6 verification
+First endpoint startup succeeded under custom systemd unit. ExecStartPre returned FIREWALL READY and endpoint runs as dedicated non-root identity. TCP and UDP listen on IPv4 wildcard port 443; IPv6 inbound listener not present. Owned egress rules remain loaded. Idle RSS 7216 KiB, CPU 0.0%, two tasks, unit peak memory 62.8 MiB including startup preparation. No critical startup errors observed. Autostart disabled. Real client traffic, QUIC, IPv6 outbound, ICMP configuration and runtime fail-closed still require verification. No deployment identifiers recorded.
