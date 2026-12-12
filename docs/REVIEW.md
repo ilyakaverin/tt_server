@@ -114,3 +114,6 @@ Live watchdog reported ruleset mismatch, exited nonzero and triggered OnFailure 
 
 ### Stage 3.6.8.4 recovery preparation
 Handle expected watchdog errors with concise stderr and exit status 1. Unexpected exceptions still fail the service. Recovery procedure pauses timer, drains watchdog/stop jobs, confirms mismatch with direct check, then starts endpoint through existing restore gate, verifies live table and resumes timer. Counters reset on table replacement. Operator verification pending.
+
+### Stage 3.6.8.4 verification
+Controlled recovery succeeded. Direct watchdog check reported concise mismatch and exit 1 without traceback. Endpoint startup restored owned table, removed test chain, returned FIREWALL READY and resumed IPv4 TCP/UDP listeners. Manual watchdog check passed and timer resumed. Recovery requires operator start; runtime protection remains reactive. Historical TLS SNI warnings unrelated to restoration. Boot persistence remains untested and disabled.
