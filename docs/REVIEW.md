@@ -147,3 +147,6 @@ Operator reports external availability. Add optional website script and Make tar
 
 ### Stage 3.6.10.5 post-setup verification
 Nginx enabled and active, endpoint active with unchanged PID, local HTTPS HTTP/2 200, origin loopback-only, original public listeners retained. Operator supplied post-setup checks but not Make command output; exit status not independently confirmed. Clean-install, repeat execution and reboot tests remain pending.
+
+### Stage 3.6.10.5 repeat execution verification
+Operator reran make website: Ubuntu 26.04 preflight passed, nginx syntax and configuration tests passed, service enable completed, WEBSITE READY printed, exit status 0. Existing-installation repeat execution accepted. Stage 3.6 complete for current host; clean installation and reboot regression deferred to final testing. Next stage: operational Make targets.
