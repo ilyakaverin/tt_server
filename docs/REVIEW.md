@@ -57,3 +57,6 @@ Added offline activation/restoration under shared store lock (1498163), using nf
 
 ### Stage 3.4.6.1 verification
 At e7e255d all five activation checks passed in an isolated network namespace: initial activation, offline restoration, replacement, corruption rejection and preservation of unrelated/emergency tables. Cumulative previously verified checks: 51. Actual reboot, endpoint stop enforcement, startup orchestration and independent runtime fail-closed remain open. No host firewall changes.
+
+## Stage 3.4.6.2
+Added nft_guard.py (6b1ba6b): under shared snapshot lock, compare live owned table JSON against independently rendered nftables reference in a temporary network namespace, ignoring handles and counters. Test 4b79f1b checks valid, empty set, missing rules/table and restoration. Execution pending. Requires root namespace privileges; reference rebuild overhead and JSON ordering may cause conservative failures. Does not inspect other tables or guarantee continuous protection; service stop, emergency orchestration and independent fail-closed remain open for systemd integration. No production changes.
