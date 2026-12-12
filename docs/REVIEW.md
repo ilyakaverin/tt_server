@@ -198,3 +198,6 @@ Certbot production ECDSA certificate issued successfully and managed lineage pre
 
 ### Stage 3.9.1.4 deployment preparation
 Add single-main-host wizard-layout certificate deployment module and hook wrapper. Validate chain, hostname, expiry and key match; retain root-only backup; stop running endpoint during pair replacement, start and run doctor, attempt rollback on failure. Unrelated lineages skipped. Pair replacement is not crash-atomic; immediate service checks do not prove external TLS readiness. Live test pending before installing hook.
+
+### Stage 3.9.1.4 deployment verification
+Operator verified installed certificate serial matches managed lineage, both files root:trusttunnel mode 0640, local HTTPS HTTP/2 200 and all eight doctor checks passed. Deployment command output not supplied; rollback and crash recovery untested. Automatic hook installation remains pending.
