@@ -84,3 +84,6 @@ Persistent checkout and storage preparation succeeded. Fresh source download and
 
 ## Stage 3.6.5
 Added firewall-ready shell entry and Python orchestration reading root-private JSON parameters, resolving service UID dynamically, activating verified snapshot and checking live table. Unit invokes shell explicitly. Initial host activation pending operator test. Gate assumes endpoint stopped; activation and check use separate locks. Runtime monitoring, boot verification, systemd sandbox compatibility and actual endpoint traffic tests remain pending. No live addresses committed.
+
+### Stage 3.6.5 verification
+Initial production activation succeeded at 3bb17ee. Persistent parameters generated locally; active snapshot published; FIREWALL READY returned. Observed owned table with four dual-stack TCP/UDP ingress marking rules and three UID-scoped egress rules (reply exception and two blocked sets). Counters zero before endpoint startup. SSH listeners remained present and operator session continued. No live addresses recorded. Actual endpoint traffic, service startup sandbox, reboot restoration and runtime protection remain unverified.
