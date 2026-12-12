@@ -213,3 +213,6 @@ Add root-only local gzip tar backup with certificate and snapshot locks, tempora
 
 ### Stage 3.9.3.1 backup verification
 Operator verified local archive with gzip -t, root:root mode 0600, and all eight doctor checks passed. Backup creation output and timing not supplied. Archive contents and actual restoration remain unverified. Next: controlled restore procedure.
+
+### Stage 3.9.3.2 — deferred backlog
+Operator deferred automated restore. Retain make backup. Future work: archive validation, safe extraction, explicit confirmation, pre-restore backup, service coordination, restoration and rollback tests. No restore implementation in current scope. Proceed to final installation integration.
