@@ -33,15 +33,16 @@ nft -f "$1/filter.nft"
 nsenter -t "$peer" -n python3 -u - <<'PY' &
 import socket, selectors
 sel = selectors.DefaultSelector()
-for family in (socket.AF_INET, socket.AF_INET6):
-    for kind in (socket.SOCK_STREAM, socket.SOCK_DGRAM):
-        s = socket.socket(family, kind)
-        if family == socket.AF_INET6:
-            s.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
-        s.bind(("::" if family == socket.AF_INET6 else "0.0.0.0", 18444))
-        if kind == socket.SOCK_STREAM:
-            s.listen()
-        sel.register(s, selectors.EVENT_READ, kind)
+for family, addresses in ((socket.AF_INET, ("192.0.2.2", "192.0.2.3")), (socket.AF_INET6, ("2001:db8:1::2", "2001:db8:1::3"))):
+    for address in addresses:
+        for kind in (socket.SOCK_STREAM, socket.SOCK_DGRAM):
+            s = socket.socket(family, kind)
+            if family == socket.AF_INET6:
+                s.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
+            s.bind((address, 18444))
+            if kind == socket.SOCK_STREAM:
+                s.listen()
+            sel.register(s, selectors.EVENT_READ, kind)
 while True:
     for key, _ in sel.select():
         s = key.fileobj
