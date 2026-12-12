@@ -138,3 +138,6 @@ Add loopback-only nginx static origin template. Initial local test uses a minima
 
 ### Stage 3.6.10.3 origin verification
 Operator deployed actual static website instead of placeholder. Local HTTP returned 200, nginx active and bound only to loopback port 8080, endpoint retained TCP/UDP 443 listeners. Final endpoint active-state command was interrupted; verify before integration. Public routing and boot persistence remain unverified.
+
+### Stage 3.6.10.4 reverse proxy verification
+Configured upstream reverse proxy with loopback origin and root path prefix, retaining existing main host configuration. Local TLS verification succeeded, HTTP/2 returned 200 with actual website content, endpoint active and original public listeners retained. Nginx remains loopback-only. Watchdog invocation showed no visible error; external browser, client filtering regression and boot persistence still pending. No claim of traffic indistinguishability.
