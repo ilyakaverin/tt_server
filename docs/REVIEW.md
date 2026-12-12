@@ -129,3 +129,6 @@ Updated watchdog unit installed with ordering and active-state condition. Endpoi
 
 ### Stage 3.6.10 website preflight
 Pinned upstream v1.3.1 documents reverse proxy origin and path prefix settings. Operator confirmed nginx and make absent, ports 80 and 8080 unused, endpoint owns IPv4 TCP/UDP 443, no reverse proxy configured. Optional package installation and loopback-only origin preparation pending. Same-host HTTP routing still requires verification.
+
+### Stage 3.6.10.2 package verification
+Nginx 1.28.3 and GNU Make 4.4.1 installed. Nginx remains masked and inactive, ports 80 and 8080 unused, endpoint active with existing listeners. Loopback origin configuration pending.
