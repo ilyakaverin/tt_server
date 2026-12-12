@@ -99,3 +99,6 @@ Operator identified client bypass enabled during an unexpected website access. S
 
 ### Stage 3.6.7 acceptance
 Operator confirmed after disabling client bypass that tested unwanted websites became inaccessible while ordinary websites remained accessible. Basic live client acceptance passed, supported by dual-stack drop counters. This verifies tested destinations only; protocol-specific QUIC tests, runtime failure handling and reboot restoration remain pending. Client traffic outside the tunnel is outside server enforcement.
+
+## Stage 3.6.8 — runtime watchdog draft
+Added read-only live check, systemd oneshot with 15-second timeout and OnFailure stop unit, and timer with 30-second delay after check completion. Explicit systemctl stop suppresses automatic restart. Reactive protection only: traffic may escape between checks or during stop; not independent fail-closed. Timer failure or disablement is not covered. Initial healthy-path deployment test pending; destructive fault test deferred to a separate controlled step. Interval provisional pending measured overhead.
