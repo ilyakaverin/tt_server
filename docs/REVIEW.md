@@ -21,3 +21,6 @@ At ae8f203 all 12 unit tests passed on Ubuntu 26.04 (0.012 s). Transaction tests
 
 ## Stage 3.4.4.3 — emergency isolation
 Added a pure renderer for a separate inet tt_emergency output chain at priority -150, dropping packets attributed to the dedicated service UID. Root UID rejected. No application or removal orchestration yet. This is not independent fail-closed: a global ruleset deletion removes both tables, and packets without socket UID may escape. Startup guard, runtime detection, independent containment and functional tests remain pending.
+
+## Stage 3.4.4.3 verification
+At d0de96c, 13 unit tests passed (0.011 s). Emergency table syntax, creation and removal passed in an isolated network namespace. Priority -150 rendered as mangle. Actual packet isolation, startup guard, automatic runtime detection and independent fail-closed remain unverified or unimplemented. Next: functional firewall tests in isolated namespaces.
