@@ -183,3 +183,6 @@ Add oneshot update service and persistent daily timer at 04:00 UTC with randomiz
 
 ### Stage 3.8.2 deployment verification
 Operator started update service successfully: unchanged snapshot, 2.901 seconds wall time, 82.8 MiB peak memory. Timer enabled and active, next scheduled execution within configured window. All eight doctor checks passed. First calendar-triggered execution and persistent catch-up remain unverified. Scheduled update setup accepted on current host.
+
+### Stage 3.9.1 certificate audit
+Existing wizard-issued Let's Encrypt certificate is valid; certificate and key are root:trusttunnel mode 0640. Certbot and renewal timer absent, TCP port 80 has no listener. Plan standalone HTTP-01 renewal with a separate managed certificate and validated deployment hook. External port reachability and DNS still require verification. Existing endpoint certificate remains untouched during preparation.
