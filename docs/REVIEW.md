@@ -180,3 +180,6 @@ Manual update completed in 3.401 seconds with exit status 0. All sources fetched
 
 ### Stage 3.8.2 scheduled updates
 Add oneshot update service and persistent daily timer at 04:00 UTC with randomized delay up to 30 minutes. Reuse manual update module and shared update lock. Service orders after network-online and endpoint if queued; does not start endpoint. Existing firewall must pass guard. Failed refresh is logged; no automatic retry until next scheduled run. Installation and live verification pending.
+
+### Stage 3.8.2 deployment verification
+Operator started update service successfully: unchanged snapshot, 2.901 seconds wall time, 82.8 MiB peak memory. Timer enabled and active, next scheduled execution within configured window. All eight doctor checks passed. First calendar-triggered execution and persistent catch-up remain unverified. Scheduled update setup accepted on current host.
