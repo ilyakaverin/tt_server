@@ -219,3 +219,6 @@ Operator deferred automated restore. Retain make backup. Future work: archive va
 
 ### Stage 4.0.1 experimental installer
 Fresh-only installer and make target integrate wizard, user, snapshot, filter, Certbot and units. Existing installation refused. Clean VPS tests deferred by operator. No base host firewall changes; partial failure recovery manual. Static and runtime validation pending. Not for production upgrade.
+
+### Stage 4.0.2 source review
+Reviewed installer against snapshot CLI, activation, certificate deployment and doctor. Tightened existing-unit refusal, socket inspection failure handling, bounded readiness retries and best-effort disabling of project units on startup failure. Source review only; syntax tooling and clean deployment not run. Partial state, upstream wizard behavior and external reachability remain unverified.
