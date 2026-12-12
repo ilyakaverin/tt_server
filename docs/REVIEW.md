@@ -156,3 +156,6 @@ Add start, stop, restart, status and logs Make targets using existing systemd un
 
 ### Stage 3.7.1 verification
 Operator verified help, status, logs, stop, start and restart targets. Endpoint became inactive on stop and active on start/restart; nginx and watchdog timer remained active. Subsequent manual watchdog invocation reported FIREWALL READY and local HTTPS returned HTTP/2 200. Historical IP-as-SNI warnings observed, no current service failure. External client regression not repeated at this stage.
+
+### Stage 3.7.2 firewall statistics
+Add read-only stats target using verified active snapshot, shared snapshot lock and live nft JSON counters. Prefix counts describe snapshot, not independently verified kernel set contents. Counters reset on table recreation; not lifetime totals. JSON rule classification and live execution pending verification.
