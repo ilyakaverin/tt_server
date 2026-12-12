@@ -50,10 +50,16 @@ while True:
         if key.data == socket.SOCK_STREAM:
             c, _ = s.accept()
             with c:
-                c.sendall(b"ok")
+                try:
+                    c.sendall(b"ok")
+                except OSError:
+                    pass
         else:
             data, addr = s.recvfrom(1024)
-            s.sendto(b"ok", addr)
+            try:
+                s.sendto(b"ok", addr)
+            except OSError:
+                pass
 PY
 server=$!
 trap 'kill "$server" "$peer" 2>/dev/null || true; wait "$server" "$peer" 2>/dev/null || true' EXIT
@@ -84,6 +90,7 @@ PY
 probe allow
 nft -f "$1/emergency.nft"
 probe deny
+kill -0 "$server"
 nft list table inet tt_emergency
 nft delete table inet tt_emergency
 probe allow
