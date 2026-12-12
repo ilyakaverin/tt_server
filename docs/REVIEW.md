@@ -123,3 +123,6 @@ First reboot successful: endpoint and watchdog timer enabled and active, origina
 
 ### Stage 3.6.9 ordering correction
 Operator confirmed post-reboot client acceptance. Add After=trusttunnel.service and ExecCondition checking active endpoint to watchdog unit; avoid concurrent startup checks and repeated stop requests while inactive. Deployment and reboot retest pending. Optional website target requested for subsequent stage; not implemented yet.
+
+### Stage 3.6.9.1 deployment verification
+Updated watchdog unit installed with ordering and active-state condition. Endpoint remained active and manual watchdog verification passed. Repeat reboot deferred to final integration testing. Optional static website target planned; verify pinned upstream reverse proxy configuration before implementation.
