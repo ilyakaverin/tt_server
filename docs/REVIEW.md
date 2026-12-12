@@ -48,3 +48,6 @@ At b355862 all 12 reply/emergency/recovery probes passed over isolated veth name
 
 ## Stage 3.4.5.3
 Added tests/firewall_transaction.sh (bec2c80): real nftables in disposable network namespace, dual-stack snapshot update, invalid changed-payload transaction, coordinator rollback, simulated pending-marker recovery and chain preservation. Execution pending. Does not simulate power loss or verify boot restoration or continuous packet filtering during update.
+
+### Stage 3.4.5.3 verification
+At bbcbdb2 all five kernel transaction checks passed: dual-stack update, atomic rejection of changed payload with nonexistent set, coordinator rollback, pending-marker recovery and chain preservation. Expected nftables error observed. Cumulative previously verified results: 13 unit tests, 16 egress probes, 12 reply/emergency probes and 5 transaction checks. No host firewall changes. Boot restoration, independent runtime fail-closed, power-loss durability and actual TrustTunnel/QUIC integration remain open.
