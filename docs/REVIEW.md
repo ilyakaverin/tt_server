@@ -18,3 +18,6 @@ Initial activation and boot restoration of chains, trusted directory ownership, 
 
 ## Stage 3.4.4.2 verification
 At ae8f203 all 12 unit tests passed on Ubuntu 26.04 (0.012 s). Transaction tests use an injected mock apply function; real kernel/disk recovery is not yet verified. Runtime fail-closed remains open.
+
+## Stage 3.4.4.3 — emergency isolation
+Added a pure renderer for a separate inet tt_emergency output chain at priority -150, dropping packets attributed to the dedicated service UID. Root UID rejected. No application or removal orchestration yet. This is not independent fail-closed: a global ruleset deletion removes both tables, and packets without socket UID may escape. Startup guard, runtime detection, independent containment and functional tests remain pending.
