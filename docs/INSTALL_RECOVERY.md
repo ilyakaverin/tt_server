@@ -1,0 +1,33 @@
+# Recovering a failed fresh installation
+
+Use this procedure only on the dedicated host where a fresh install failed. If the installer refused an existing service, directory or firewall table, establish ownership before changing anything. Never use cleanup to upgrade a working server. Keep an independent SSH session and provider console available.
+
+## Decide whether to retry
+
+1. Wait for the installer and package operations to finish. Record the last failed step. Check `systemctl status trusttunnel.service`, `journalctl -u trusttunnel.service -b`, `systemctl list-timers --all`, `certbot certificates` and `nft list tables` locally. Keep logs and credentials private.
+2. If preflight failed before storage preparation, correct the reported problem and rerun `make check`. No project cleanup is needed if no project state was created. For a package failure, finish package configuration and confirm `dpkg --audit` is clean before repeating bootstrap.
+3. Compare public A records with `ip -4 addr` on the default interface. Check for stale AAAA records, local hosts overrides, split DNS, proxies or NAT. The installer expects directly assigned public IPv4. Verify inbound TCP 80 from outside the VPS for HTTP-01 and ensure TCP/UDP 443 are available. Local resolution does not establish external reachability.
+4. If installation completed but a subsequent check failed, use `make doctor` and investigate the failing component before considering a reset. If the wizard, firewall, Certbot or service provisioning stopped midway, use the scoped reset below. The installer does not resume a partial installation.
+
+**Certificate budget.** The wizard and Certbot can each issue a production certificate in one attempt. Let's Encrypt normally allows five certificates per exact identifier set in seven days across accounts, replenishing one slot about every 34 hours. Deleting a certificate does not restore capacity. Check the [current limits](https://letsencrypt.org/docs/rate-limits/) and any retry time before attempting issuance again.
+
+## Scoped reset
+
+Work as root. Skip missing objects. Stop if a command fails unexpectedly or a file belongs to another installation. Take a private server snapshot first where available. Restore a known pre-install snapshot instead if ownership is uncertain.
+
+1. Compare installed units with the checkout in /opt/tt-server/systemd. Disable and stop only the installed project timers with `systemctl disable --now UNIT`, one at a time. These are tt-update.timer, tt-firewall-watch.timer and tt-cert-reconcile.timer. Let corresponding jobs and any running Certbot renewal finish. Use `systemctl stop UNIT` for any remaining project jobs. Do not disable shared Certbot infrastructure.
+2. Disable and stop trusttunnel.service if installed. Verify no trusttunnel_endpoint process is running and check `ss -lntup`. Do not remove any filter while the endpoint is running.
+3. Create a private recovery directory with `umask 077`, then `recovery=$(mktemp -d /root/tt-recovery.XXXXXXXX)` and `echo "$recovery"`. Keep this shell open. Move the project deploy hook /etc/letsencrypt/renewal-hooks/deploy/tt-cert-deploy.sh there if installed by this attempt. Move only matching project unit files from /etc/systemd/system into the same directory. The complete list is trusttunnel.service, tt-firewall-watch.service, tt-firewall-watch.timer, tt-firewall-stop.service, tt-update.service, tt-update.timer, tt-cert-reconcile.service and tt-cert-reconcile.timer. Run `systemctl daemon-reload`. Confirm `systemctl show -p LoadState --value trusttunnel.service` returns `not-found`. If a different unit appears, investigate it before proceeding.
+4. Inspect `nft list table inet tt_filter`. Only if this failed attempt created it and the endpoint is stopped, remove that table with `nft delete table inet tt_filter`. Preserve all unrelated firewall rules, SSH access and the host firewall. Never flush the ruleset.
+5. Quarantine only directories created by the failed attempt. Run each applicable line individually after verifying the recovery directory. Keep /opt/tt-server and /var/backups/tt-server intact.
+
+   ```sh
+   mv /opt/trusttunnel "${recovery:?}/endpoint"
+   mv /etc/tt-server "${recovery:?}/configuration"
+   mv /var/lib/tt-server "${recovery:?}/state"
+   mv /var/cache/tt-server "${recovery:?}/cache"
+   ```
+
+6. Keep a compatible trusttunnel system user and group for reuse. Check `getent passwd trusttunnel` and `id trusttunnel` for a non-root UID, primary group trusttunnel and shell /usr/sbin/nologin. If a partial account must be removed, verify it was created by this attempt and has no other processes or dependents. Use `userdel trusttunnel` without home deletion, then `groupdel trusttunnel` only if the dedicated group remains unused.
+7. Prefer retaining a valid Certbot lineage matching the hostname and default path. Choose to keep the existing certificate if offered. For a wrong or abandoned lineage created by this attempt, verify no service references it and use `certbot delete --cert-name NAME` with the exact name from `certbot certificates`. Never manually delete files from /etc/letsencrypt. A wizard-only certificate stays with the quarantined endpoint.
+8. Correct the original failure. From /opt/tt-server run `make check`, then `make install` once. Verify `make doctor`, `make status`, the timers, external TLS and actual client traffic. Protect quarantined secrets until recovery is confirmed, then apply your private backup retention policy.

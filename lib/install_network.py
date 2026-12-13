@@ -1,0 +1,44 @@
+"""Check the single-host IPv4 installation layout before and after the wizard."""
+import ipaddress
+import json
+import re
+import socket
+import subprocess
+import sys
+
+
+def default_network():
+    routes = json.loads(subprocess.check_output(["ip", "-j", "-4", "route", "show", "default"]))
+    interfaces = {route["dev"] for route in routes}
+    if len(interfaces) != 1:
+        raise ValueError("Expected one IPv4 default interface")
+    interface = interfaces.pop()
+    links = json.loads(subprocess.check_output(["ip", "-j", "addr", "show", "dev", interface]))
+    addresses = [a["local"] for link in links for a in link["addr_info"] if a["scope"] == "global"]
+    return interface, addresses
+
+
+def check_domain(domain, addresses):
+    labels = domain.split(".")
+    if (len(domain) > 253 or len(labels) < 2 or labels[-1].isdigit()
+            or any(not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+                   for label in labels)):
+        raise ValueError("Enter a lowercase DNS hostname without a trailing dot")
+    local = {ip for ip in addresses if ipaddress.ip_address(ip).version == 4}
+    answers = socket.getaddrinfo(domain + ".", None, socket.AF_INET, socket.SOCK_STREAM)
+    resolved = {answer[4][0] for answer in answers}
+    if not resolved or not resolved <= local:
+        raise ValueError("All resolved IPv4 addresses must belong to the default interface")
+
+
+def verified_network(domain):
+    interface, addresses = default_network()
+    check_domain(domain, addresses)
+    return interface, addresses
+
+
+if __name__ == "__main__":
+    try:
+        verified_network(sys.argv[1])
+    except (ValueError, KeyError, OSError, subprocess.SubprocessError) as exc:
+        sys.exit(f"Endpoint network check failed: {exc}")

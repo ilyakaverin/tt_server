@@ -13,13 +13,20 @@ make deps
 tcp=$(ss -H -ltn 'sport = :80 or sport = :443')
 udp=$(ss -H -lun 'sport = :443')
 if [[ -n "$tcp" || -n "$udp" ]]; then echo "Required port occupied" >&2; exit 1; fi
-if nft list table inet tt_filter >/dev/null 2>&1; then exit 1; fi
+tables=$(nft list tables)
+if grep -Eq '^table inet tt_filter([[:space:]]|$)' <<<"$tables"; then
+    echo "Existing inet tt_filter table. See docs/INSTALL_RECOVERY.md before retrying." >&2
+    exit 1
+fi
+read -r -p 'Endpoint hostname (lowercase, use the same name in the wizard): ' domain
+python3 -m lib.install_network "$domain"
 sh scripts/prepare-storage.sh
-echo 'Wizard: use 0.0.0.0:443, one main hostname and default certificate paths.'
+echo "Wizard: use 0.0.0.0:443, only $domain and default certificate paths."
 make install-trusttunnel
 sh scripts/endpoint-user.sh
-domain=$(python3 - <<'PY'
-import json, subprocess, tomllib, re
+python3 - "$domain" <<'PY'
+import json, sys, tomllib
+from lib.install_network import verified_network
 from pathlib import Path
 root = Path("/opt/trusttunnel")
 vpn = tomllib.loads((root / "vpn.toml").read_text())
@@ -27,23 +34,15 @@ hosts = tomllib.loads((root / "hosts.toml").read_text())["main_hosts"]
 if vpn["listen_address"] != "0.0.0.0:443" or len(hosts) != 1:
     raise SystemExit("Unsupported wizard layout")
 host = hosts[0]
-domain = host["hostname"]
-if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.-]*\.[A-Za-z0-9]+", domain):
-    raise SystemExit("Invalid hostname")
+domain = sys.argv[1]
+if host["hostname"] != domain:
+    raise SystemExit("Wizard hostname differs from preflight. See docs/INSTALL_RECOVERY.md")
 if (host["cert_chain_path"], host["private_key_path"]) != ("certs/cert.pem", "certs/key.pem"):
     raise SystemExit("Unsupported certificate layout")
-routes = json.loads(subprocess.check_output(["ip", "-j", "-4", "route", "show", "default"]))
-interfaces = {r["dev"] for r in routes}
-if len(interfaces) != 1:
-    raise SystemExit("Expected one IPv4 default interface")
-interface = interfaces.pop()
-links = json.loads(subprocess.check_output(["ip", "-j", "addr", "show", "dev", interface]))
-addresses = [a["local"] for link in links for a in link["addr_info"] if a["scope"] == "global"]
+interface, addresses = verified_network(domain)
 with open("/etc/tt-server/firewall.json", "x") as f:
     json.dump(dict(interface=interface, addresses=addresses, port=443), f)
-print(domain)
 PY
-)
 work=$(mktemp -d /var/cache/tt-server/install-XXXXXX)
 trap 'rm -rf -- "$work"' EXIT
 bash scripts/fetch-lists.sh "$work/candidate"
