@@ -50,6 +50,8 @@ All service stops, including watchdog stops and certificate restarts, allow ten 
 
 ## Host firewall maintenance
 
+Keep connection tracking enabled in both directions for TCP and UDP port 443. Do not apply `notrack` to endpoint traffic. Preserve the conntrack mark bit `0x40000000`. A client in a blocked range can lose a delayed QUIC reply after a long idle period. See [UDP tracking limitations](docs/SECURITY.md#udp-tracking-and-idle-clients).
+
 The project unit uses `PartOf=nftables.service` and `After=nftables.service`. A systemd stop of nftables also stops the endpoint first. A restart of nftables schedules a restart of a running endpoint, whose startup gate restores and checks the filter before launching TrustTunnel. Starting TrustTunnel does not pull in nftables.service. After a separate stop and start of nftables, start TrustTunnel explicitly and run `make doctor`.
 
 **Avoid global flushes.** Neither `systemctl reload nftables` nor a direct `nft -f` runs the endpoint stop sequence. A configuration containing `flush ruleset` can remove tt_filter and unrelated rules while traffic is flowing. The watchdog reacts only after detection. Replace only the host firewall's own table in a single transaction using a scoped `destroy table` and recreation. Preserve SSH access and leave project tables untouched.

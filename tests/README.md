@@ -45,3 +45,21 @@ bash tests/firewall_replies.sh
 | firewall_replies.sh | Inbound replies, temporary isolation and recovery |
 
 Clean installation, reboot, a live nftables service restart, production certificate renewal and real TrustTunnel QUIC traffic need separate integration checks. Consult the [review journal](../docs/REVIEW.md) for what has actually run.
+
+## HTTP/3 idle response experiment (#16)
+
+Use the [pinned Linux x86_64 archive](https://github.com/TrustTunnel/TrustTunnel/releases/download/v1.3.1/trusttunnel-v1.3.1-linux-x86_64.tar.gz) outside the checkout. The script verifies its SHA-256, creates temporary credentials and a local certificate, and launches the binary on port 18443 with a delayed loopback origin on 18444. Requires OpenSSL, GNU tar and curl with HTTP3 support. Check `curl -V` first.
+
+As an ordinary user, run the control with the archive path as the first argument.
+
+```sh
+bash tests/quic_idle.sh /tmp/trusttunnel-v1.3.1-linux-x86_64.tar.gz control
+```
+
+The control requires successful HTTP/3 responses for immediate and eight-second delayed requests. It does not test the firewall. On a disposable target VM only, run the following separately as root with the namespace prerequisites above and setpriv.
+
+```sh
+bash tests/quic_idle.sh /tmp/trusttunnel-v1.3.1-linux-x86_64.tar.gz kernel
+```
+
+The reproducer uses isolated client and endpoint network namespaces. It sets both UDP conntrack timeouts to four seconds in the endpoint namespace only. The client uses a blocked documentation address. A successful reproduction requires a working initial request, a delayed origin response, curl timeout, a higher IPv4 drop count and a working new request. Inspect any failure before drawing conclusions. A client sending keepalives faster than four seconds may preserve tracking. This tests the HTTP/3 reverse proxy path, not authenticated VPN traffic or connection migration.
