@@ -6,9 +6,11 @@ import ipaddress
 import json
 import os
 from pathlib import Path
+import subprocess
 import tempfile
 
 from lib.networks import merge
+from lib.feed_policy import check_family, host_addresses
 
 
 def load(directory):
@@ -59,12 +61,20 @@ def write_file(path, data):
         os.fsync(stream.fileno())
 
 
-def stage(candidate, store, baseline=None):
+def stage(candidate, store, baseline=None, *, configured=()):
+    """Both production entry points validate exactly the data they publish."""
+    protected = host_addresses(configured)
+    networks = load(candidate)
+    for version in (4, 6):
+        check_family(networks[version], version, protected)
+    return _store(networks, store, baseline)
+
+
+def _store(networks, store, baseline):
     """Return immutable-by-convention snapshot path; never activate it."""
     store.mkdir(mode=0o700, parents=True, exist_ok=True)
     with (store / ".lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        networks = load(candidate)
         if baseline is not None:
             validate(networks, load(baseline))
         payloads = {f"ipv{v}.txt": "".join(f"{n}\n" for n in networks[v]).encode("ascii") for v in (4, 6)}
@@ -91,14 +101,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("candidate", type=Path)
     parser.add_argument("store", type=Path)
+    parser.add_argument("--config", type=Path, default=Path("/etc/tt-server/firewall.json"))
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--baseline", type=Path)
     group.add_argument("--initial", action="store_true")
     args = parser.parse_args()
     os.umask(0o077)
     try:
-        print(stage(args.candidate, args.store, args.baseline))
-    except (OSError, ValueError) as exc:
+        configured = json.loads(args.config.read_text())["addresses"]
+        print(stage(args.candidate, args.store, args.baseline, configured=configured))
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
         parser.exit(1, f"error: {exc}\n")
 
 

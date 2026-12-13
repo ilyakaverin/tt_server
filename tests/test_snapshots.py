@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from lib.snapshots import stage
+from tests.snapshot_fixture import stage
 
 
 class SnapshotTest(unittest.TestCase):

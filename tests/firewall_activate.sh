@@ -5,7 +5,7 @@ unshare --net -- python3 - <<'PY'
 import subprocess
 import tempfile
 from pathlib import Path
-from lib.snapshots import stage
+from tests.snapshot_fixture import stage
 from lib.active_snapshot import active
 from lib.nft_activate import activate
 

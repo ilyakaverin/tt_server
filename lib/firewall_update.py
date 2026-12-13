@@ -26,7 +26,7 @@ def main():
             candidate = Path(tmp) / "candidate"
             subprocess.run(["bash", "scripts/fetch-lists.sh", str(candidate)], check=True)
             previous = active(store)
-            snapshot = stage(candidate, store, previous)
+            snapshot = stage(candidate, store, previous, configured=config["addresses"])
             check(*params)
             if snapshot == previous and not (store / "pending").exists():
                 print("UPDATE OK: snapshot unchanged")

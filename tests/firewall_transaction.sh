@@ -6,7 +6,7 @@ import json
 import subprocess
 import tempfile
 from pathlib import Path
-from lib.snapshots import stage
+from tests.snapshot_fixture import stage
 from lib.active_snapshot import active, commit_pointer
 from lib.nft_filter import render_filter
 from lib.nft_update import render_update

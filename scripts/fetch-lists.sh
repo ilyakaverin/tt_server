@@ -17,7 +17,8 @@ import subprocess
 import sys
 import tempfile
 from lib.geoip import decode, MAX_BYTES
-from lib.networks import merge, MAX_PREFIXES
+from lib.networks import merge
+from lib.feed_policy import check_family
 
 sources = json.loads(Path("config/sources.json").read_text())
 output = Path(sys.argv[1]).absolute()
@@ -55,6 +56,7 @@ with tempfile.TemporaryDirectory(prefix=".tt-candidate-", dir=output.parent) as 
         path = root / f"xtls{v}.txt"
         path.write_text("".join(f"{n}\n" for n in networks if n.version == v), encoding="ascii")
         result = merge(inputs[v] + [path], v)
+        check_family(result, v)
         (candidate / f"ipv{v}.txt").write_text("".join(f"{n}\n" for n in result), encoding="ascii")
         print(f"IPv{v}: {len(result)} prefixes")
     # Reserve the destination exclusively; never replace an existing directory.

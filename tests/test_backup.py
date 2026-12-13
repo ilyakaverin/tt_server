@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from lib import backup, nft_guard
 from lib.active_snapshot import commit_pointer
-from lib.snapshots import stage
+from tests.snapshot_fixture import stage
 
 
 class BackupTests(unittest.TestCase):
