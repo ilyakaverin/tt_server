@@ -50,6 +50,16 @@ bash tests/firewall_replies.sh
 
 Clean installation, reboot, a live nftables service restart, production certificate renewal and real TrustTunnel QUIC traffic need separate integration checks. Consult the [review journal](../docs/REVIEW.md) for what has actually run.
 
+## Observing nftables restart ordering (#7)
+
+Use only a disposable VM with console access and an independent recovery path. A flushing configuration can remove SSH protection and unrelated firewall rules. Start with a healthy installation, both services active and a known test configuration that flushes the ruleset on restart. Pause unrelated maintenance. The observer never initiates a restart.
+
+1. As root in /opt/tt-server run `python3 -B tests/nftables_restart.py`. Wait for the prompt after the first successful doctor check.
+2. In a separate VM console run `systemctl restart nftables.service` once. Wait for endpoint recovery without manually starting it. Do not use reload.
+3. Press Enter in the observer. Record the OS, systemd version and result without host identifiers in docs/REVIEW.md.
+
+The observer checks the loaded dependencies and startup gate, both invocation IDs, the tt_filter table handle and stable health checks. It requires strictly ordered monotonic timestamps showing endpoint shutdown completed before nftables began stopping and endpoint activation began after nftables became active. Missing or tied timestamps are inconclusive. The handle change confirms replacement, but cannot identify which operation removed the old table. This is evidence of service ordering for one restart. It does not continuously trace packets or cover reload, direct ruleset edits or concurrent maintenance.
+
 ## HTTP/3 idle response experiment (#16)
 
 Use the [pinned Linux x86_64 archive](https://github.com/TrustTunnel/TrustTunnel/releases/download/v1.3.1/trusttunnel-v1.3.1-linux-x86_64.tar.gz) outside the checkout. The script verifies its SHA-256, creates temporary credentials and a local certificate, and launches the binary on port 18443 with a delayed loopback origin on 18444. Requires OpenSSL, GNU tar and curl with HTTP3 support. Check `curl -V` first.
