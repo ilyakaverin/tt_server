@@ -18,12 +18,15 @@ Run the following checks as an ordinary user. The permissions and runtime lock t
 ```sh
 bash tests/preflight.sh
 bash tests/install_endpoint.sh
+bash tests/install_flow.sh
 unshare -Ur bash tests/endpoint_user.sh
 unshare -Ur bash tests/runtime_locks.sh
 bash tests/nftables_ordering.sh
 ```
 
 These checks use stubs or temporary units. The ordering test inspects dependencies without restarting services.
+
+The install flow test requires unprivileged user, mount and network namespaces. It runs the checkout’s Makefile and scripts/install.sh against temporary filesystems, with simulated package management, network checks, wizard, feeds, firewall, Certbot, systemd and doctor. It checks startup order, retries, refusal to overwrite an installation and cleanup requests on failure. It cannot establish that the real services start or stop on either target OS.
 
 ## Privileged network namespace checks
 
