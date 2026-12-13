@@ -57,13 +57,12 @@ done
 systemctl daemon-reload
 trap 'systemctl disable --now trusttunnel.service tt-firewall-watch.timer tt-update.timer tt-cert-reconcile.timer || :; rm -rf -- "$work"' EXIT
 systemctl start trusttunnel.service
-systemctl start tt-firewall-watch.timer
+systemctl enable --now tt-firewall-watch.timer tt-update.timer tt-cert-reconcile.timer certbot.timer
 for attempt in {1..10}; do
     if make doctor; then break; fi
     if [[ "$attempt" == 10 ]]; then exit 1; fi
     sleep 1
 done
-systemctl enable trusttunnel.service tt-firewall-watch.timer
-systemctl enable --now tt-update.timer tt-cert-reconcile.timer certbot.timer
+systemctl enable trusttunnel.service
 trap 'rm -rf -- "$work"' EXIT
 echo 'INSTALL OK'

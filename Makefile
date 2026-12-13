@@ -45,7 +45,11 @@ doctor:
 	@python3 -m lib.doctor
 
 update:
+ifeq ($(origin FORCE):$(FORCE),command line:1)
+	@python3 -m lib.firewall_update --force
+else
 	@python3 -m lib.firewall_update
+endif
 
 backup:
 	@python3 -m lib.backup

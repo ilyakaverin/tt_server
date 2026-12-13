@@ -28,7 +28,7 @@ def recover(store, apply_rules=apply):
         return recover_locked(store, apply_rules)
 
 
-def update(store, identifier, apply_rules=apply):
+def update(store, identifier, apply_rules=apply, *, force=False):
     with (store / ".lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         pending = store / "pending"
@@ -36,7 +36,8 @@ def update(store, identifier, apply_rules=apply):
             recover_locked(store, apply_rules)
         previous = active(store)
         candidate = verify(store, identifier)
-        validate(load(candidate), load(previous))
+        if not force:
+            validate(load(candidate), load(previous))
         if candidate == previous:
             return recover_locked(store, apply_rules)
         write_file(pending, (identifier + "\n").encode("ascii"))

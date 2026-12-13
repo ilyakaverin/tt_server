@@ -66,9 +66,16 @@ Run from /opt/tt-server as root.
 | make stats | Active snapshot counts and firewall counters |
 | make doctor | Local health checks |
 | make update | Refresh destination IP lists |
+| make update FORCE=1 | Accept a reviewed large relative change once |
 | make backup | Private local configuration archive |
 
 Client configuration links can be generated with the official endpoint CLI from /opt/trusttunnel: `./trusttunnel_endpoint vpn.toml hosts.toml -c USER -a HOSTNAME`. Treat generated links as credentials.
+
+## List refresh diagnostics
+
+Run `make doctor` to check the last refresh, active list age and persistent enablement and activity of the watchdog, update, Certbot and certificate reconciliation timers. The age limit defaults to 72 hours. To change it, set the optional positive integer field `max_list_age_hours` in /etc/tt-server/firewall.json. A verified unchanged download renews freshness. Until the first tracked update, doctor uses the active pointer's modification time. After upgrading, run `make update` to establish a fresh record.
+
+A failure or incomplete refresh makes doctor fail. If an update is running, repeat diagnostics after it finishes. Inspect `journalctl -u tt-update.service` for scheduled failures or the manual command output. Check the source changes before overriding a relative rejection. `make update FORCE=1` downloads the current feeds again and skips only the 25% coverage and factor-of-two prefix count comparisons. It still checks absolute limits, protected addresses, integrity and firewall state. The override is logged to stderr and syslog under tt-update. It does not change the scheduled command. Run `make doctor` again afterward.
 
 ## Maintenance
 

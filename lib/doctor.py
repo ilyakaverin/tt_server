@@ -6,12 +6,20 @@ from lib.nft_guard import check
 from lib.endpoint_identity import check_identity
 from lib.endpoint_health import listeners
 from lib.cert_deploy import managed_lineage
+from lib.update_state import check_refresh
 
 
 def certificate_matches(root):
     managed = managed_lineage(root) / "fullchain.pem"
     if (root / "certs/cert.pem").read_bytes() != managed.read_bytes():
         raise ValueError("deployed certificate differs from Certbot")
+
+
+def check_timer(name):
+    enabled = subprocess.check_output(["systemctl", "is-enabled", name], text=True).strip()
+    if enabled != "enabled":
+        raise ValueError(f"{name} not persistently enabled")
+    subprocess.run(["systemctl", "is-active", "--quiet", name], check=True)
 
 
 def main():
@@ -32,10 +40,16 @@ def main():
         uid = int(run("id", "-u", "trusttunnel"))
         check(Path("/var/lib/tt-server/lists"), uid, config["interface"], config["addresses"], config["port"])
 
+    def lists():
+        config = json.loads(Path("/etc/tt-server/firewall.json").read_text())
+        check_refresh(Path("/var/lib/tt-server/lists"), config.get("max_list_age_hours", 72))
+
     probe("Environment", lambda: run("sh", "scripts/preflight.sh"))
     probe("Endpoint active", lambda: run("systemctl", "is-active", "trusttunnel.service"))
     probe("Endpoint unit and process UIDs", lambda: check_identity(int(run("id", "-u", "trusttunnel"))))
-    probe("Watchdog timer active", lambda: run("systemctl", "is-active", "tt-firewall-watch.timer"))
+    for name in ("tt-firewall-watch.timer", "tt-update.timer", "certbot.timer", "tt-cert-reconcile.timer"):
+        probe(f"{name} enabled and active", lambda name=name: check_timer(name))
+    probe("Last list update and freshness", lists)
     probe("Verified snapshot and live firewall", firewall)
     probe("Endpoint TCP and UDP listeners", listeners)
     probe("TLS certificate valid for at least 21 days", lambda: run("openssl", "x509", "-in", "/opt/trusttunnel/certs/cert.pem", "-noout", "-checkend", "1814400"))
