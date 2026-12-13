@@ -1,4 +1,4 @@
-"""Check the single-host IPv4 installation layout before and after the wizard."""
+"""Check the single-host network layout during installation and diagnostics."""
 import ipaddress
 import json
 import re
@@ -16,6 +16,24 @@ def default_network():
     links = json.loads(subprocess.check_output(["ip", "-j", "addr", "show", "dev", interface]))
     addresses = [a["local"] for link in links for a in link["addr_info"] if a["scope"] == "global"]
     return interface, addresses
+
+
+def check_network(config):
+    interface, addresses = default_network()
+    if interface != config["interface"]:
+        raise ValueError("Default interface changed since firewall.json was written")
+    current = {ipaddress.ip_address(a) for a in addresses}
+    recorded = {ipaddress.ip_address(a) for a in config["addresses"]}
+    if not any(ip.version == 4 for ip in current):
+        raise ValueError("No global-scope IPv4 address on default interface")
+    changes = []
+    for version in (4, 6):
+        added = sum(ip.version == version for ip in current - recorded)
+        removed = sum(ip.version == version for ip in recorded - current)
+        if added or removed:
+            changes.append(f"IPv{version} added {added}, removed {removed}")
+    if changes:
+        raise ValueError("Address drift from firewall.json: " + ", ".join(changes))
 
 
 def check_domain(domain, addresses):

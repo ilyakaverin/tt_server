@@ -4,7 +4,7 @@ The Makefile and systemd units invoke modules with `python3 -m lib.<module>` fro
 
 | Area | Modules |
 | --- | --- |
-| Installation and endpoint checks | install_network, endpoint_identity, endpoint_health |
+| Installation and endpoint checks | install_network, endpoint_config, endpoint_identity, endpoint_health |
 | Text and binary feeds, admission policy | networks, geoip, feed_policy |
 | Snapshot storage, validation and active pointer | snapshots, active_snapshot |
 | nftables generation | nft_render, nft_filter, nft_update |

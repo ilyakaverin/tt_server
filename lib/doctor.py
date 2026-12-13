@@ -4,6 +4,8 @@ import subprocess
 from pathlib import Path
 from lib.nft_guard import check
 from lib.endpoint_identity import check_identity
+from lib.endpoint_config import checked_vpn
+from lib.install_network import check_network
 from lib.endpoint_health import listeners
 from lib.cert_deploy import managed_lineage
 from lib.update_state import check_refresh
@@ -35,6 +37,9 @@ def main():
     def run(*args):
         return subprocess.check_output(args, text=True).strip()
 
+    def network():
+        check_network(json.loads(Path("/etc/tt-server/firewall.json").read_text()))
+
     def firewall():
         config = json.loads(Path("/etc/tt-server/firewall.json").read_text())
         uid = int(run("id", "-u", "trusttunnel"))
@@ -45,6 +50,8 @@ def main():
         check_refresh(Path("/var/lib/tt-server/lists"), config.get("max_list_age_hours", 72))
 
     probe("Environment", lambda: run("sh", "scripts/preflight.sh"))
+    probe("Default interface and IPv4/IPv6 addresses", network)
+    probe("Direct forwarding and private network policy", checked_vpn)
     probe("Endpoint active", lambda: run("systemctl", "is-active", "trusttunnel.service"))
     probe("Endpoint unit and process UIDs", lambda: check_identity(int(run("id", "-u", "trusttunnel"))))
     for name in ("tt-firewall-watch.timer", "tt-update.timer", "certbot.timer", "tt-cert-reconcile.timer"):

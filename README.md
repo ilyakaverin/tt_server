@@ -36,6 +36,14 @@ Do not install the upstream trusttunnel.service.template. It can run the endpoin
 
 Before updating an existing checkout, inspect `systemctl cat trusttunnel.service` and `systemctl show --all -p User,FragmentPath,DropInPaths,ExecStartPre,MainPID,ControlGroup trusttunnel.service`. The timer runs code from the checkout. The next watchdog check can stop the endpoint if the unit differs or process identity cannot be verified. After correcting the unit, reload systemd, start the endpoint and run `make doctor`.
 
+## Forwarding and interface checks
+
+Choose direct forwarding in the wizard and leave private network connections disabled. Installation checks vpn.toml before creating firewall.json. The same check runs in `make doctor`. TrustTunnel 1.3.1 defaults to direct forwarding and disabled private network access when the fields are omitted. For an explicit configuration, set `allow_private_network_connections = false` at the top level and use the empty `[forward_protocol.direct]` table. The optional loopback website remains supported.
+
+After a provider network change, run `make doctor`. It compares the default IPv4 interface and all its global-scope IPv4 and IPv6 addresses with /etc/tt-server/firewall.json. Inspect `ip -4 route show default` and `ip -j addr show` locally. If the change is intentional, verify DNS and list coverage, stop the endpoint, back up and correct the interface and addresses in firewall.json, then run `make start` and `make doctor`. Preserve the other fields and private file permissions. Check client connectivity afterward.
+
+Diagnostics read the configuration on disk. They do not rewrite it or stop the service. After correcting an unsafe vpn.toml, restart the endpoint to apply the change and repeat diagnostics.
+
 ## Recovering from a restart loop
 
 The endpoint allows five starts in 60 seconds, including manual starts. A failed start normally retries after three seconds. If systemd refuses another start with `start-limit-hit`, automatic retries stop. Inspect `journalctl -u trusttunnel.service -n 100 --no-pager` for the first failure. Check the startup gate and snapshot integrity before clearing the limit. Once the cause is fixed, run from /opt/tt-server as root:

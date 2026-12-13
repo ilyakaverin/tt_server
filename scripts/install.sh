@@ -27,9 +27,13 @@ sh scripts/endpoint-user.sh
 python3 - "$domain" <<'PY'
 import json, sys, tomllib
 from lib.install_network import verified_network
+from lib.endpoint_config import checked_vpn
 from pathlib import Path
 root = Path("/opt/trusttunnel")
-vpn = tomllib.loads((root / "vpn.toml").read_text())
+try:
+    vpn = checked_vpn(root / "vpn.toml")
+except ValueError as exc:
+    raise SystemExit(str(exc)) from None
 hosts = tomllib.loads((root / "hosts.toml").read_text())["main_hosts"]
 if vpn["listen_address"] != "0.0.0.0:443" or len(hosts) != 1:
     raise SystemExit("Unsupported wizard layout")

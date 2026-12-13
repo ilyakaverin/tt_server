@@ -32,3 +32,9 @@ The input chain sets a conntrack mark on packets arriving at the configured addr
 After UDP state expires, the first server datagram can create a new unmarked flow. If the client address belongs to a blocked prefix, the normal egress rule drops that datagram. A new client connection can restore connectivity. Read the host's nf_conntrack_udp_timeout and nf_conntrack_udp_timeout_stream under /proc/sys/net/netfilter. Measure time between actual packets, since keepalives can refresh the entry even while an application request is waiting.
 
 The pinned endpoint sets QUIC max idle timeout from client_listener_timeout_secs (default 600 seconds). Actual traffic also depends on the peer. Neither the listener timeout nor a long HTTP request establishes how long a flow was silent. A blanket source-port exception could also permit unrelated outbound UDP. Keep the marked-reply requirement until a narrower alternative has passed both positive reply and negative egress tests.
+
+## Forwarding assumptions
+
+The UID filter must see the final destination. An upstream SOCKS5 proxy can move the destination connection to another process, so installation and doctor reject it. Private network access for tunneled clients must remain disabled. The operator-configured reverse proxy origin is separate. Recheck defaults against the [pinned settings implementation](https://github.com/TrustTunnel/TrustTunnel/blob/113cdc89559b9d2698e1477b3d0af89e95c0b7cf/lib/src/settings.rs) when changing the endpoint pin.
+
+An address change can prevent ingress marking for new local addresses and break replies to clients in blocked ranges. The periodic watchdog compares the live table with the saved configuration. Only doctor compares that configuration with the current default interface and checks the forwarding options. These checks do not prove which configuration a running process loaded.
