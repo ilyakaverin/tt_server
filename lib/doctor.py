@@ -3,6 +3,15 @@ import json
 import subprocess
 from pathlib import Path
 from lib.nft_guard import check
+from lib.endpoint_health import listeners
+from lib.cert_deploy import managed_lineage
+
+
+def certificate_matches(root):
+    managed = managed_lineage(root) / "fullchain.pem"
+    if (root / "certs/cert.pem").read_bytes() != managed.read_bytes():
+        raise ValueError("deployed certificate differs from Certbot")
+
 
 def main():
     failures = []
@@ -22,22 +31,13 @@ def main():
         uid = int(run("id", "-u", "trusttunnel"))
         check(Path("/var/lib/tt-server/lists"), uid, config["interface"], config["addresses"], config["port"])
 
-    def listeners():
-        config = json.loads(Path("/etc/tt-server/firewall.json").read_text())
-        pid = run("systemctl", "show", "-p", "MainPID", "--value", "trusttunnel.service")
-        if pid == "0":
-            raise ValueError("endpoint not running")
-        for proto in ("-t", "-u"):
-            output = run("ss", "-H", "-lnp", proto, f"sport = :{config['port']}")
-            if f"pid={pid}," not in output:
-                raise ValueError(f"missing endpoint listener ({proto})")
-
     probe("Environment", lambda: run("sh", "scripts/preflight.sh"))
     probe("Endpoint active", lambda: run("systemctl", "is-active", "trusttunnel.service"))
     probe("Watchdog timer active", lambda: run("systemctl", "is-active", "tt-firewall-watch.timer"))
     probe("Verified snapshot and live firewall", firewall)
     probe("Endpoint TCP and UDP listeners", listeners)
-    probe("TLS certificate valid for at least 7 days", lambda: run("openssl", "x509", "-in", "/opt/trusttunnel/certs/cert.pem", "-noout", "-checkend", "604800"))
+    probe("TLS certificate valid for at least 21 days", lambda: run("openssl", "x509", "-in", "/opt/trusttunnel/certs/cert.pem", "-noout", "-checkend", "1814400"))
+    probe("TLS certificate matches Certbot", lambda: certificate_matches(Path("/opt/trusttunnel")))
     if subprocess.run(["systemctl", "is-enabled", "--quiet", "nginx.service"]).returncode == 0:
         probe("Optional nginx active", lambda: run("systemctl", "is-active", "nginx.service"))
         probe("Optional local website", lambda: run("curl", "-fsS", "--max-time", "10", "-o", "/dev/null", "http://127.0.0.1:8080/"))

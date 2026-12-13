@@ -1,0 +1,7 @@
+[Unit]
+Description=Reconcile the TrustTunnel certificate with Certbot
+After=certbot.service trusttunnel.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /opt/tt-server/scripts/cert-deploy.sh
