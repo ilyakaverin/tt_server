@@ -26,6 +26,12 @@ Follow the official interactive TrustTunnel wizard: listen on 0.0.0.0:443, use o
 
 Optional website: `make website` installs nginx on loopback port 8080 and serves the project's predefined static website repository via the endpoint reverse proxy.
 
+## Service identity
+
+Do not install the upstream trusttunnel.service.template. It can run the endpoint as root outside the UID filter. Use the project unit at /etc/systemd/system/trusttunnel.service with the default system.slice, the mandatory firewall startup command and no drop-ins. Even unrelated drop-ins or child cgroups fail the check.
+
+Before updating an existing checkout, inspect `systemctl cat trusttunnel.service` and `systemctl show --all -p User,FragmentPath,DropInPaths,ExecStartPre,MainPID,ControlGroup trusttunnel.service`. The timer runs code from the checkout. The next watchdog check can stop the endpoint if the unit differs or process identity cannot be verified. After correcting the unit, reload systemd, start the endpoint and run `make doctor`.
+
 ## Management
 
 Run from /opt/tt-server as root.

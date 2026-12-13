@@ -288,3 +288,6 @@ Tracked as GitHub issues.
 
 ## C1 remediation (#3)
 Keep umask 077 for wizard secrets. Reject unsafe directory and executable ownership, type or mode before granting the service group access to both at 0750. The isolated permission test uses a temporary tree and stubs account management, ownership changes and the service-user probe. Real user access and clean installation remain part of #5.
+
+## I6 remediation (#6)
+Watchdog and doctor check the loaded unit properties, mandatory startup gate, MainPID membership and all four Linux UIDs of each process in the service cgroup. Unsupported drop-ins, child cgroups and unreadable process state fail the check. The watchdog uses the existing OnFailure stop action. Doctor remains read-only. This is a periodic observation, not continuous enforcement. Fixture tests cover root, changed unit settings, PID and UID mismatches and propagation of watchdog failure. Live systemd output and actual stop behavior with a modified unit still require target-host validation.

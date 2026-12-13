@@ -3,6 +3,7 @@ import json
 import subprocess
 from pathlib import Path
 from lib.nft_guard import check
+from lib.endpoint_identity import check_identity
 from lib.endpoint_health import listeners
 from lib.cert_deploy import managed_lineage
 
@@ -33,6 +34,7 @@ def main():
 
     probe("Environment", lambda: run("sh", "scripts/preflight.sh"))
     probe("Endpoint active", lambda: run("systemctl", "is-active", "trusttunnel.service"))
+    probe("Endpoint unit and process UIDs", lambda: check_identity(int(run("id", "-u", "trusttunnel"))))
     probe("Watchdog timer active", lambda: run("systemctl", "is-active", "tt-firewall-watch.timer"))
     probe("Verified snapshot and live firewall", firewall)
     probe("Endpoint TCP and UDP listeners", listeners)
