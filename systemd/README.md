@@ -12,3 +12,9 @@ The fresh installer copies the project units into /etc/systemd/system. Editing t
 | tt-cert-reconcile.timer and .service | Retry certificate deployment at 02:00 and 14:00 UTC. The timer is persistent. |
 
 The distribution's certbot.timer handles renewal. The reconciliation job deploys an existing certificate. The project watchdog reacts after detecting a failure and cannot guarantee continuous isolation. Read the [maintenance instructions](../README.md) before changing nftables or the endpoint unit.
+
+## Restart and stop limits
+
+The endpoint unit sets StartLimitIntervalSec=60s and StartLimitBurst=5. This bounds rapid failures of the privileged startup check or the endpoint itself. Failures spaced far enough apart can still retry indefinitely. An explicit watchdog stop suppresses Restart=on-failure.
+
+TimeoutStopSec=10s belongs to trusttunnel.service because that unit owns the endpoint processes. The stop helper only requests the stop. The default control-group signal sequence allows SIGTERM first, followed by SIGKILL if needed. See [recovery steps](../README.md#recovering-from-a-restart-loop).

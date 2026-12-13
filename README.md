@@ -36,6 +36,18 @@ Do not install the upstream trusttunnel.service.template. It can run the endpoin
 
 Before updating an existing checkout, inspect `systemctl cat trusttunnel.service` and `systemctl show --all -p User,FragmentPath,DropInPaths,ExecStartPre,MainPID,ControlGroup trusttunnel.service`. The timer runs code from the checkout. The next watchdog check can stop the endpoint if the unit differs or process identity cannot be verified. After correcting the unit, reload systemd, start the endpoint and run `make doctor`.
 
+## Recovering from a restart loop
+
+The endpoint allows five starts in 60 seconds, including manual starts. A failed start normally retries after three seconds. If systemd refuses another start with `start-limit-hit`, automatic retries stop. Inspect `journalctl -u trusttunnel.service -n 100 --no-pager` for the first failure. Check the startup gate and snapshot integrity before clearing the limit. Once the cause is fixed, run from /opt/tt-server as root:
+
+```sh
+systemctl reset-failed trusttunnel.service
+make start
+make doctor
+```
+
+All service stops, including watchdog stops and certificate restarts, allow ten seconds after SIGTERM before systemd escalates to SIGKILL for remaining processes. This interval excludes watchdog detection and job scheduling. Existing installations need the updated unit and daemon reload described below.
+
 ## Host firewall maintenance
 
 The project unit uses `PartOf=nftables.service` and `After=nftables.service`. A systemd stop of nftables also stops the endpoint first. A restart of nftables schedules a restart of a running endpoint, whose startup gate restores and checks the filter before launching TrustTunnel. Starting TrustTunnel does not pull in nftables.service. After a separate stop and start of nftables, start TrustTunnel explicitly and run `make doctor`.
@@ -47,7 +59,7 @@ Existing installations need the updated unit installed and systemd reloaded. Rev
 ```sh
 install -m 0644 systemd/trusttunnel.service /etc/systemd/system/trusttunnel.service
 systemctl daemon-reload
-systemctl show trusttunnel.service -p After -p PartOf
+systemctl show trusttunnel.service -p After -p PartOf -p StartLimitIntervalUSec -p StartLimitBurst -p TimeoutStopUSec
 make doctor
 ```
 
