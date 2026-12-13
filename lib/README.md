@@ -10,7 +10,7 @@ The Makefile and systemd units invoke modules with `python3 -m lib.<module>` fro
 | nftables generation | nft_render, nft_filter, nft_update |
 | Activation, transactions and live comparison | nft_activate, nft_transaction, nft_guard |
 | Startup, watchdog, refresh and diagnostics | firewall_ready, firewall_watch, firewall_update, update_state, firewall_stats, doctor |
-| Certificates and backups | cert_deploy, backup |
+| Certificates, backups and retention | cert_deploy, backup, retention |
 
 [nft_emergency.py](nft_emergency.py) renders a separate UID isolation table for [reply and recovery tests](../tests/firewall_replies.sh) and [unit tests](../tests/test_nft_emergency.py). Production watchdog failures trigger [tt-firewall-stop.service](../systemd/tt-firewall-stop.service). No production unit installs the experimental table.
 

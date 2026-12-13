@@ -38,6 +38,7 @@ class Deployment(unittest.TestCase):
         mkdir = tempfile.mkdtemp
         self.enterContext(patch("tempfile.mkdtemp", side_effect=lambda *a, **kw: mkdir(dir=base)))
         self.enterContext(patch("subprocess.run")).return_value.returncode = 0
+        self.cleanup = self.enterContext(patch.object(cert_deploy.retention, "cleanup"))
         self.ready = self.enterContext(patch.object(cert_deploy, "wait_ready"))
         self.commands = self.enterContext(patch.object(cert_deploy, "run", side_effect=self.command))
 
@@ -53,6 +54,7 @@ class Deployment(unittest.TestCase):
             doctor.certificate_matches(self.root)
         cert_deploy.main()
         self.ready.assert_called_once()
+        self.cleanup.assert_called_once()
         doctor.certificate_matches(self.root)
         self.assertEqual(self.key.read_bytes(), b"new key")
         self.assertEqual(self.key.stat().st_mode & 0o777, 0o640)
@@ -61,6 +63,7 @@ class Deployment(unittest.TestCase):
         self.ready.side_effect = [ValueError("no UDP listener"), None]
         with self.assertRaises(ValueError):
             cert_deploy.main()
+        self.cleanup.assert_not_called()
         self.assertEqual(self.cert.read_bytes(), b"old")
         self.assertEqual(self.key.read_bytes(), b"old key")
         os.environ.pop("RENEWED_LINEAGE")
@@ -68,6 +71,7 @@ class Deployment(unittest.TestCase):
         doctor.certificate_matches(self.root)
         self.commands.reset_mock()
         cert_deploy.main()
+        self.cleanup.assert_called_once()
         self.assertTrue(all(c.args[0] == "openssl" for c in self.commands.call_args_list))
 
 

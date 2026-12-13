@@ -26,3 +26,11 @@ The experimental fresh-only installer checks prerequisites, runs the upstream wi
 ## Backup and firewall concurrency
 
 The guard, statistics and backup readers share the list lock. Writers still require exclusive access. Backup copies the verified active pointer, manifest and both address lists to a private staging directory under the backup root. It releases the list lock before rechecking the copy, compressing and reading back the archive. A later update can change the live snapshot while the archive retains the earlier consistent pair. The separate certificate lock still serializes backup and certificate deployment. Slow writers or resource exhaustion can still delay watchdog checks.
+
+## Retention
+
+A change of the active snapshot records the former identifier in a separate previous pointer before replacing active. The two pointer writes are individually atomic. The previous pointer is for retention only. Recovery still follows the verified active pointer.
+
+After a successful refresh, cleanup attempts a nonblocking exclusive list lock. A busy lock or pending transaction defers removal. Snapshot pruning waits for a verified, distinct previous pointer, so an upgraded store without one retains snapshot history until its next change. Other snapshots are ranked by directory modification time. Abandoned .stage-* directories use a separate age threshold. A short time budget between removals limits lock contention.
+
+Certificate and archive cleanup share the certificate lock. Grace periods use directory modification time for certificate pairs and staging directories. Archives are ordered by the UTC timestamp in the generated filename, with the new publication always protected. Backup cleanup follows read-back, publication and directory synchronization. Removal is limited to expected project names and layouts. Symlinks, multiply linked files, unexpected contents and unsafe permissions are skipped. Keep independent copies outside managed storage. Normal filesystem deletion does not guarantee secure erasure.

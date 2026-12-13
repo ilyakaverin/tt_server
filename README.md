@@ -124,6 +124,18 @@ Run `make version` for the project version and `git rev-parse --short HEAD` for 
 
 The [foundation decision](docs/adr/0001-foundation.md) explains the design. Directory guides cover [configuration](config/README.md), [scripts](scripts/README.md), [Python modules](lib/README.md), [systemd units](systemd/README.md) and [templates](templates/README.md).
 
+## Local retention
+
+Review [retention.json](config/retention.json) before updating an existing checkout. The next successful operation can remove older project files without a separate timer or confirmation. Save any archives you want to keep outside the managed directories first.
+
+| Operation | Default retention |
+| --- | --- |
+| Successful list refresh, including unchanged data | Active and previous snapshots plus three other recent snapshots. Remove abandoned staging directories older than 24 hours. |
+| Successful deployment of a changed certificate | Always keep the rollback pair created by this deployment. Remove earlier pairs older than seven days. |
+| Successful `make backup` | Keep seven archives including the new one. |
+
+Certificate age is checked only when a new pair is deployed. An unchanged reconciliation does not prune keys. Older keys can also remain inside backup archives. Cleanup warnings do not reverse successful operations. See [retention details](docs/ARCHITECTURE.md#retention) for skipped cases.
+
 ## Limitations and backlog
 
 IP filtering is not complete domain/service filtering and does not provide direct-routing fallback. Shared CDN addresses may cause overblocking or missed destinations. The watchdog is reactive, not an instantaneous fail-closed mechanism. Clean installation on both target systems, broader protocol testing, base host firewall, stronger runtime isolation, automatic core upgrade, automated restore and renewal/update failure testing remain pending.

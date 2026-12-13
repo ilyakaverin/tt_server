@@ -6,6 +6,8 @@ import shutil
 import subprocess
 import tempfile
 import tomllib
+
+from lib import retention
 from lib.endpoint_health import wait_ready
 
 def run(*args):
@@ -73,6 +75,7 @@ def main():
                     run("systemctl", "start", "trusttunnel.service")
                 raise
             print("CERTIFICATE DEPLOYED")
+            retention.cleanup(retention.certificates, backup.parent, backup)
 
 if __name__ == "__main__":
     main()

@@ -6,7 +6,10 @@ import shutil
 import tarfile
 import tempfile
 from datetime import datetime, timezone
+
+from lib import retention
 from lib.active_snapshot import NAMES, active
+from lib.snapshots import sync_dir
 
 
 def add_snapshot(archive, store, dest):
@@ -62,9 +65,11 @@ def main():
                                 pass
             name = dest / ("backup-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ") + ".tar.gz")
             os.link(tmp, name)
-            print(f"BACKUP OK: {name}")
+            sync_dir(dest)
         finally:
             os.unlink(tmp)
+        print(f"BACKUP OK: {name}")
+        retention.cleanup(retention.archives, dest, name)
 
 if __name__ == "__main__":
     main()

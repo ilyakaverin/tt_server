@@ -1,0 +1,6 @@
+{
+  "extra_snapshots": 3,
+  "backup_count": 7,
+  "certificate_grace_days": 7,
+  "stage_grace_hours": 24
+}

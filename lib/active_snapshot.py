@@ -52,13 +52,23 @@ def active(store):
 def commit_pointer(store, identifier):
     """Caller must hold store/.lock and confirm successful kernel application."""
     verify(store, identifier)
-    fd, name = tempfile.mkstemp(prefix=".active-", dir=store)
+    if os.path.lexists(store / "active"):
+        previous = read_regular(store / "active", 65).decode("ascii")
+        if not previous.endswith("\n") or not ID.fullmatch(previous[:-1]):
+            raise ValueError("invalid active pointer")
+        if previous[:-1] != identifier:
+            _write_pointer(store, "previous", previous[:-1])
+    _write_pointer(store, "active", identifier)
+
+
+def _write_pointer(store, pointer, identifier):
+    fd, name = tempfile.mkstemp(prefix=f".{pointer}-", dir=store)
     try:
         with os.fdopen(fd, "wb") as stream:
             stream.write((identifier + "\n").encode("ascii"))
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(name, store / "active")
+        os.replace(name, store / pointer)
         sync_dir(store)
     finally:
         Path(name).unlink(missing_ok=True)
