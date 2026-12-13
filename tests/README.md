@@ -77,3 +77,16 @@ bash tests/quic_idle.sh /tmp/trusttunnel-v1.3.1-linux-x86_64.tar.gz kernel
 ```
 
 The reproducer uses isolated client and endpoint network namespaces. The client uses a blocked documentation address. Only the endpoint namespace changes both UDP conntrack timeouts. First the delayed request must succeed with 30-second tracking and no additional IPv4 drops. With four-second tracking, a new source port avoids reusing the baseline flow. Reproduction requires measured silence, a delayed origin response, curl timeout, a higher IPv4 drop count and a working fresh request. Inspect any failure before drawing conclusions. A client sending keepalives faster than four seconds may preserve tracking. This tests the HTTP/3 reverse proxy path, not authenticated VPN traffic or connection migration.
+
+## Installed service isolation and descriptor limits (#20)
+
+Use a disposable target VM after installing the current checkout and starting the service with that unit. From /opt/tt-server as root, run the first command at idle and the second during representative client traffic. The second command also downloads the configured external feeds once through the normal transient worker after sampling.
+
+```sh
+python3 -B -m tests.runtime_hardening
+python3 -B -m tests.runtime_hardening --seconds 60 --feeds
+```
+
+The check compares the installed unit with the checkout, runs doctor, checks for a separate mount namespace and reads NoNewPrivs, seccomp mode and capability masks from the main process. It rejects a changed invocation or changed limits. The per-second descriptor counts can miss short spikes. Record the observed range and soft and hard limits with the OS version, load and client protocols. The test generates no client load and sets no pass threshold for capacity.
+
+The optional feed check creates a private candidate under /var/cache/tt-server and removes it without staging, switching snapshots or applying rules. A worker failure fails the check. These observations cannot prove every sandbox directive is enforced. Verify successful startup and real TCP and UDP client traffic separately.
