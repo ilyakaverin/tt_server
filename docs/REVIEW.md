@@ -258,3 +258,30 @@ Verdict: NOT READY at df0fcf9; READY WITH LIMITATIONS after C1 and C2. Core fire
 - P1: I1–I5, version and documentation hygiene.
 - P2: items above.
 - Backlog: automated restore, endpoint upgrade, signature verification, alerting, independent fail-closed (for example a dedicated network namespace).
+
+## Audit cross-check (main at d28ebfd)
+Second read-only review. Code at d28ebfd is identical to df0fcf9 except this file, so all findings and line numbers above still apply and nothing is fixed yet. Checks ran in isolated network namespaces of a sandbox (kernel without IPv6, nftables 1.0.9, systemd 255): 13 unit tests, firewall_activate, firewall_guard and firewall_transaction passed; firewall_egress and firewall_replies were not run (no IPv6 in the sandbox). systemd-analyze verify and shellcheck reported no issues. No production changes; clean-VPS installation still untested. Verdict unchanged: NOT READY; READY WITH LIMITATIONS after C1 and C2.
+
+### Additional verification
+- Incremental update on real lists (13,889 IPv4 and 10,016 IPv6 prefixes, about 5,700 adjacent ranges merged by nftables): the guard matched the reference after A->B and B->A updates. The update held the store lock about 1.4 s, the guard about 0.7 s.
+- v1.3.1 linux-x86_64 release archive: files owned 0/0, no directory entry (C1 holds), ships trusttunnel_endpoint.sig; observed SHA-256 29fd330eafab37eb8ab668dcbd57aa8f99b46e26b268e5dc9b416a483fadca97.
+- Refuted: website.sh rollback keeps vpn.toml at 0640 root:trusttunnel (cp -a preserves attributes); archive ownership after extraction is safe.
+
+### Confirmed and corrections
+- C1, C2, I1-I5 and the minor items confirmed by source; C1 reproduced with the upstream code path (wizard binary not executed). I1's After=/PartOf= fix is preferred: it covers stop and restart; reload and manual `nft -f` remain.
+- I5: the upstream master install.sh sets the endpoint version itself (1.3.1 at review time); the risk is the mutable branch, not "latest release".
+- Watchdog lock wait: a list update holds the lock about 1.4 s; the realistic trigger is backup (I8).
+- UDP option `th sport 443`: it widens the exemption to anything the endpoint sends from port 443 and relies on endpoint internals with an unpinned binary; if adopted, use `udp sport 443` and test with the pinned binary. Conntrack-expiry drop reproduced for IPv4.
+
+### Additional findings
+- I6 — the endpoint UID is not verified. The guard compares only the table and doctor only the PID. The upstream README and installer suggest installing trusttunnel.service.template, which runs as root without ExecStartPre; filtering (`meta skuid`) then silently stops applying while the watchdog reports FIREWALL READY and doctor DOCTOR OK. The same applies to a drop-in that changes User=. Fix: require the trusttunnel UID for every process in the unit's cgroup and verify the unit; warn in README.
+- I7 — scripts/preflight.sh:19 treats cloud-init exit code 2 (degraded, since 23.4) as fatal: make install refuses such images and doctor fails permanently, which rolls back every renewal through C2.
+- I8 — lib/backup.py:16-48 holds the exclusive store lock for the whole gzip-9 archive and read-back; the watchdog waits for it within TimeoutStartSec=15s and a timeout stops the endpoint. Measured about 8.6 MB/s; the endpoint binary alone is 19.6 MB.
+- Minor: no TimeoutStopSec for the emergency stop (up to 90 s); lib/ is a namespace package that a regular `lib` package on sys.path shadows (reproduced); lock files in world-writable /run/lock; cert_deploy.py:28-29 returns silently on a lineage mismatch; Let's Encrypt limit of 5 identical certificates per week on repeated install attempts; make check misses openssl, unshare and runuser.
+
+### Backlog
+Tracked as GitHub issues.
+- P0: #3 (C1), #4 (C2), #5 clean-host validation on Debian 13 and Ubuntu 26.04.
+- P1: #6 (I6), #7 (I1), #8 (I5), #9 (I7), #10 (I8), #11 (I4), #12 (I2), #13 (I3), #14 release hygiene.
+- P2: #15 start limit and stop timeout, #16 UDP after conntrack expiry, #17 address drift and unsafe vpn.toml options, #18 website.sh listeners, #19 retention, #20 hardening and code hygiene.
+- Backlog: #21 event-driven watchdog and independent fail-closed, #22 alerting, #23 endpoint upgrade, #24 automated restore.
