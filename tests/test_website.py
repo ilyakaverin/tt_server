@@ -13,7 +13,7 @@ class WebsiteTests(unittest.TestCase):
         self.root = Path(tmp.name)
         repo = Path(__file__).resolve().parents[1]
         for name in ("opt/tt-server/templates", "opt/trusttunnel", "opt/space-creating/public",
-                     "etc/nginx/sites-enabled", "etc/nginx/sites-available", "run/lock", "bin"):
+                     "etc/nginx/sites-enabled", "etc/nginx/sites-available", "run", "opt/tt-server/scripts", "bin"):
             (self.root / name).mkdir(parents=True)
         (self.root / "opt/tt-server/templates/nginx-website.conf").touch()
         (self.root / "opt/space-creating/public/index.html").touch()
@@ -26,6 +26,7 @@ class WebsiteTests(unittest.TestCase):
             script = script.replace(prefix, "$ROOT" + prefix)
         self.script = self.root / "website.sh"
         self.script.write_text(script)
+        (self.root / "opt/tt-server/scripts/lock-path.sh").write_text('echo "$ROOT/run/website.lock"')
         self.stub("id", "echo 0")
         self.stub("nginx", "exit 0")
         self.stub("curl", "exit 0")

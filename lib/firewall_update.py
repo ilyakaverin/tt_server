@@ -10,6 +10,7 @@ import tempfile
 from pathlib import Path
 
 from lib import retention
+from lib.runtime_lock import runtime_lock
 from lib.active_snapshot import active
 from lib.snapshots import stage
 from lib.nft_transaction import update
@@ -21,7 +22,7 @@ def main(force=False):
         raise ValueError("root required")
     os.umask(0o077)
     store = Path("/var/lib/tt-server/lists")
-    with open("/run/lock/tt-server-update.lock", "a") as lock:
+    with runtime_lock("update") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         tracked_refresh(store, force)
         retention.cleanup(retention.snapshots, store)

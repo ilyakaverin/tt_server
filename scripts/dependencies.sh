@@ -2,10 +2,11 @@
 set -eu
 cd "$(dirname "$0")/.."
 sh scripts/preflight.sh
-exec 9>/run/lock/tt-server-deps.lock
+lock_path=$(sh scripts/lock-path.sh deps)
+exec 9>>"$lock_path"
 flock -w 120 9
 set --
-for pkg in make bash python3 git curl ca-certificates gnupg nftables iproute2 certbot gzip tar; do
+for pkg in make bash python3 git curl ca-certificates openssl util-linux passwd nftables iproute2 certbot gzip tar; do
   status=$(dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null || :)
   [ "$status" = "install ok installed" ] || set -- "$@" "$pkg"
 done

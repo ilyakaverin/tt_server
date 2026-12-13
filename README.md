@@ -34,6 +34,12 @@ Website setup waits about ten seconds for both TCP and UDP listeners owned by th
 
 This rollback covers vpn.toml only. nginx, installed packages and website files can remain changed. A failed watchdog check or final readiness check ends setup without another restart. Inspect `make doctor` and verify public HTTPS separately.
 
+## Updating an existing checkout
+
+Wait for any installation, package, backup, website, certificate and list jobs to finish before switching to this revision. Earlier scripts lock files in /run/lock and new scripts use /run/tt-server. Jobs from different revisions do not share these locks.
+
+The temporary feed worker needs read and directory traversal access to /opt/tt-server, its Python modules and config/sources.json. Keep the checkout root-owned and non-writable by other users. Keep /opt/trusttunnel and the private state directories restricted. Check `make check` and `make update` after migration. The installed systemd unit requires a separate update as described below. Test the new sandbox and temporary worker on a disposable target before production rollout.
+
 ## Service identity
 
 Do not install the upstream trusttunnel.service.template. It can run the endpoint as root outside the UID filter. Use the project unit at /etc/systemd/system/trusttunnel.service with the default system.slice, the mandatory firewall startup command and no drop-ins. Even unrelated drop-ins or child cgroups fail the check.

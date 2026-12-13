@@ -3,7 +3,8 @@ set -euo pipefail
 cd /opt/tt-server
 test "$(id -u)" = 0
 systemctl is-active --quiet trusttunnel.service
-exec 9>/run/lock/tt-server-website.lock
+lock_path=$(sh scripts/lock-path.sh website)
+exec 9>>"$lock_path"
 flock -x 9
 vpn=/opt/trusttunnel/vpn.toml
 site=/var/www/tt-website

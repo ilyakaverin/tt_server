@@ -6,8 +6,10 @@ import shutil
 import subprocess
 import tempfile
 import tomllib
+import sys
 
 from lib import retention
+from lib.runtime_lock import runtime_lock
 from lib.endpoint_health import wait_ready
 
 def run(*args):
@@ -33,9 +35,10 @@ def main():
     lineage = managed_lineage(root)
     domain = lineage.name
     if os.environ.get("RENEWED_LINEAGE", str(lineage)) != str(lineage):
+        print("Certificate skipped: RENEWED_LINEAGE differs from the configured host. Check certbot certificates.", file=sys.stderr)
         return
     cert, key = root / "certs/cert.pem", root / "certs/key.pem"
-    with open("/run/lock/tt-server-cert.lock", "a") as lock:
+    with runtime_lock("cert") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         with tempfile.TemporaryDirectory(prefix=".deploy-", dir=cert.parent) as tmp:
             work = Path(tmp)

@@ -38,3 +38,11 @@ The pinned endpoint sets QUIC max idle timeout from client_listener_timeout_secs
 The UID filter must see the final destination. An upstream SOCKS5 proxy can move the destination connection to another process, so installation and doctor reject it. Private network access for tunneled clients must remain disabled. The operator-configured reverse proxy origin is separate. Recheck defaults against the [pinned settings implementation](https://github.com/TrustTunnel/TrustTunnel/blob/113cdc89559b9d2698e1477b3d0af89e95c0b7cf/lib/src/settings.rs) when changing the endpoint pin.
 
 An address change can prevent ingress marking for new local addresses and break replies to clients in blocked ranges. The periodic watchdog compares the live table with the saved configuration. Only doctor compares that configuration with the current default interface and checks the forwarding options. These checks do not prove which configuration a running process loaded.
+
+## Runtime isolation
+
+The endpoint unit limits device access, kernel settings, modules, kernel logs, cgroups, namespace creation, personality changes and syscall architectures. It permits UNIX, IPv4, IPv6 and netlink sockets. The privileged startup command still needs nftables and a temporary network namespace to check the reference rules. Verify that gate and TCP/UDP operation together on each target system. Offline systemd scores measure configuration exposure and cannot prove runtime behavior.
+
+Root list jobs use a transient systemd service with DynamicUser, private temporary storage and read-only system files. The worker downloads and parses feeds, then passes two normalized lists through a bounded pipe. The caller validates both families before staging and checks protected addresses at staging time. Worker failure aborts the refresh without switching to root downloads. Non-root test invocations use the caller's own identity.
+
+The shared lock helper checks /run/tt-server (root, 0700) and its individual locks (root, 0600). It rejects symlinks, non-regular lock files and multiple hard links. Certificate deployment and backup share cert.lock. A different Certbot lineage produces a warning without logging the path. Review the certificate names locally with `certbot certificates` if a renewal was skipped.

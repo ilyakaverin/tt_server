@@ -7,7 +7,7 @@ preflight:
 deps:
 	@sh scripts/dependencies.sh
 check: preflight
-	@set -e; for cmd in make bash python3 git curl gpg nft ip certbot gzip tar sha256sum; do command -v "$$cmd" >/dev/null || { echo "Missing $$cmd" >&2; exit 1; }; done
+	@set -e; for cmd in make bash python3 git curl openssl unshare runuser systemd-run nft ip certbot gzip tar sha256sum; do command -v "$$cmd" >/dev/null || { echo "Missing $$cmd" >&2; exit 1; }; done
 	@echo 'Environment tools available'
 version:
 	@printf '%s\n' '0.1.0-alpha'

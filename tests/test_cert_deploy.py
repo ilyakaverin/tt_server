@@ -30,7 +30,7 @@ class Deployment(unittest.TestCase):
             "/opt/trusttunnel": self.root,
             "/etc/letsencrypt/live": self.live.parent,
         }.get(path, Path(path))))
-        self.enterContext(patch.object(cert_deploy, "open", side_effect=lambda *_: (base / "lock").open("a")))
+        self.enterContext(patch.object(cert_deploy, "runtime_lock", side_effect=lambda *_: (base / "lock").open("a")))
         self.enterContext(patch("os.geteuid", return_value=0))
         self.enterContext(patch("os.umask"))
         self.enterContext(patch("os.chown"))
@@ -48,6 +48,16 @@ class Deployment(unittest.TestCase):
         if args[0] == "systemctl" and args[-1] == "trusttunnel.service":
             return b""
         raise RuntimeError("website unavailable, full doctor would fail")
+
+    def test_other_lineage_is_logged_without_paths(self):
+        import io
+        os.environ["RENEWED_LINEAGE"] = "/private/other-0001"
+        with patch("sys.stderr", new_callable=io.StringIO) as stderr:
+            cert_deploy.main()
+        self.assertIn("RENEWED_LINEAGE", stderr.getvalue())
+        self.assertNotIn("private", stderr.getvalue())
+        self.commands.assert_not_called()
+        self.assertEqual(self.cert.read_bytes(), b"old")
 
     def test_deploy_independent_of_website(self):
         with self.assertRaises(ValueError):

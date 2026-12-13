@@ -13,12 +13,13 @@ python3 -B -m unittest tests.test_update_state
 
 The suite covers feed parsing and admission, snapshots, rule rendering, transaction recovery, service identity, certificate deployment, backups and refresh diagnostics. The [snapshot fixture](snapshot_fixture.py) supplies small documentation ranges for isolated storage and firewall tests.
 
-Run the following checks as an ordinary user. The permission test requires unprivileged user namespaces. The ordering test requires systemd-analyze.
+Run the following checks as an ordinary user. The permissions and runtime lock tests require unprivileged user namespaces. The ordering test requires systemd-analyze.
 
 ```sh
 bash tests/preflight.sh
 bash tests/install_endpoint.sh
 unshare -Ur bash tests/endpoint_user.sh
+unshare -Ur bash tests/runtime_locks.sh
 bash tests/nftables_ordering.sh
 ```
 

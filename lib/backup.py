@@ -8,6 +8,7 @@ import tempfile
 from datetime import datetime, timezone
 
 from lib import retention
+from lib.runtime_lock import runtime_lock
 from lib.active_snapshot import NAMES, active
 from lib.snapshots import sync_dir
 
@@ -35,7 +36,7 @@ def main():
     os.umask(0o077)
     dest = Path("/var/backups/tt-server")
     store = Path("/var/lib/tt-server/lists")
-    with open("/run/lock/tt-server-cert.lock", "a") as certlock:
+    with runtime_lock("cert") as certlock:
         fcntl.flock(certlock, fcntl.LOCK_EX)
         required = [Path("/opt/trusttunnel"), Path("/etc/tt-server")]
         optional = [Path("/etc/letsencrypt"), Path("/etc/nginx"), Path("/var/www/tt-website")]

@@ -18,3 +18,15 @@ The distribution's certbot.timer handles renewal. The reconciliation job deploys
 The endpoint unit sets StartLimitIntervalSec=60s and StartLimitBurst=5. This bounds rapid failures of the privileged startup check or the endpoint itself. Failures spaced far enough apart can still retry indefinitely. An explicit watchdog stop suppresses Restart=on-failure.
 
 TimeoutStopSec=10s belongs to trusttunnel.service because that unit owns the endpoint processes. The stop helper only requests the stop. The default control-group signal sequence allows SIGTERM first, followed by SIGKILL if needed. See [recovery steps](../README.md#recovering-from-a-restart-loop).
+
+## Target-host verification for #20
+
+On a disposable supported VM, run a fresh install and confirm the privileged startup check succeeds. Review `systemd-analyze security trusttunnel.service`, then run `make update` and `make doctor`. Confirm that the temporary downloader runs without root, a failed download retains the previous lists and the endpoint can still serve TCP, QUIC and DNS. Check the service's actual descriptor use during representative traffic.
+
+```sh
+pid=$(systemctl show -p MainPID --value trusttunnel.service)
+test "$pid" -gt 0 && grep 'Max open files' "/proc/$pid/limits"
+test "$pid" -gt 0 && ls -1 "/proc/$pid/fd" | wc -l
+```
+
+The pinned [endpoint startup code](https://github.com/TrustTunnel/TrustTunnel/blob/113cdc89559b9d2698e1477b3d0af89e95c0b7cf/endpoint/src/main.rs) attempts to raise the soft limit to the lower of the hard limit and 65,536. The unit leaves the host hard limit unchanged.

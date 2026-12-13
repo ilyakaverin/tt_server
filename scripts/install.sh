@@ -3,7 +3,8 @@ set -euo pipefail
 umask 077
 cd /opt/tt-server
 sh scripts/preflight.sh
-exec 9>/run/lock/tt-server-install.lock
+lock_path=$(sh scripts/lock-path.sh install)
+exec 9>>"$lock_path"
 flock -n 9
 for p in /opt/trusttunnel /etc/tt-server/firewall.json /var/lib/tt-server/lists/active /etc/systemd/system/trusttunnel.service; do
     if [[ -e "$p" || -L "$p" ]]; then echo "Existing installation: $p" >&2; exit 1; fi

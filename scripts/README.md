@@ -5,6 +5,7 @@ Use the [top-level Make targets](../README.md) from /opt/tt-server. The scripts 
 | Script | Responsibility |
 | --- | --- |
 | preflight.sh | Check privileges, distribution, systemd, package state and cloud-init |
+| lock-path.sh | Prepare a private runtime lock path for shell or Python callers |
 | dependencies.sh | Install missing distribution packages under a lock |
 | install.sh | Coordinate a fresh install, network checks, wizard, filter, Certbot, units and diagnostics |
 | prepare-storage.sh | Create private state, cache, configuration and backup directories |
