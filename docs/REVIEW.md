@@ -225,3 +225,36 @@ Reviewed installer against snapshot CLI, activation, certificate deployment and 
 
 ### Stage 4.0.3 documentation
 Updated README, architecture and security to reflect actual experimental installer, upstream unpinned installation, management commands, maintenance, private backups, known limitations and deferred tests. No runtime changes. Alpha release pending.
+
+## Independent audit of v0.1.0-alpha (main at df0fcf9)
+Read-only source review of the whole repository against upstream TrustTunnel install.sh and v1.3.1 release archive, cloud-init 26.x sources and all six list sources (HTTP 200). 13 unit tests passed. No production changes. Clean-VPS installation still untested.
+
+Verdict: NOT READY at df0fcf9; READY WITH LIMITATIONS after C1 and C2. Core firewall design (owned inet table, destroy+create in one transaction, dual-stack set replacement in one batch, shared store lock, content-addressed snapshots, namespace-rendered guard reference) is sound; no filter bypass found. The runtime watchdog is reactive (up to ~31 s unfiltered after ruleset flush), as documented.
+
+### Critical
+- C1 — installer always fails on a clean host. scripts/install.sh:3 sets umask 077, inherited through make and the upstream installer, whose `mkdir -p /opt/trusttunnel` then creates mode 0700 root:root (no chmod upstream). scripts/endpoint-user.sh fixes files and certs/ but not the directory, so `runuser -u trusttunnel -- test -r vpn.toml` fails (reproduced locally); the unit would also fail on WorkingDirectory. Production was installed manually without this umask. Fix: `chown root:trusttunnel /opt/trusttunnel; chmod 0750 /opt/trusttunnel` in endpoint-user.sh, or run the upstream installer with umask 022.
+- C2 — certificate renewal can silently leave an expiring certificate. lib/cert_deploy.py:59-70 rolls back on any lib.doctor failure; doctor runs preflight (`dpkg --audit`, non-empty during unattended-upgrades; `cloud-init status --wait`, exit 2 when degraded since cloud-init 23.4), nginx/website and watchdog-timer checks, and a single listener check right after a Type=simple start. Certbot has already renewed the lineage, so the hook is not retried; the endpoint keeps the old certificate (at most 30 days left) and doctor warns only 7 days before expiry when run manually. Affects production. Fix: check only is-active and TCP/UDP 443 listeners with ~10 s retries; run cert-deploy.sh daily as an idempotent reconcile; add a doctor check that the deployed certificate equals live/<domain>/fullchain.pem.
+
+### Important
+- I1 — no ordering with nftables.service. Stock /etc/nftables.conf starts with `flush ruleset`; docs recommend a separate host firewall. `systemctl restart|reload nftables` removes tt_filter: up to ~31 s unfiltered, then the watchdog stops the endpoint until manual start. Fix: `After=nftables.service` and `PartOf=nftables.service` in trusttunnel.service (restart then stops the endpoint before flush and restores the table in ExecStartPre); document reload and manual `nft -f`.
+- I2 — only /0 is rejected (lib/networks.py:24, lib/geoip.py:53). 0.0.0.0/1, 127.0.0.0/8, 10.0.0.0/8, ::1, fe80::/10 are accepted; --initial has no baseline bounds. Loopback in a source would break endpoint DNS (127.0.0.53) and the reverse proxy (127.0.0.1:8080). Fix: drop or reject non-global and multicast prefixes and the server's own addresses; absolute size bounds for initial snapshots.
+- I3 — the 25% / factor-two guard (lib/snapshots.py:36-44) has no override, so an upstream restructuring makes updates fail forever. tt-update.service has no OnFailure; doctor checks neither snapshot age nor tt-update.timer or certbot.timer. Fix: explicit `make update FORCE=1`; doctor checks for snapshot age and enabled timers.
+- I4 — certbot (install.sh:52), the most likely clean-VPS failure (DNS, provider port 80), runs after the wizard, user creation and nft activation; rerun is then refused and no recovery procedure exists. Not unsafe (endpoint not started). Fix: verify the domain A record matches the interface address before the wizard; document or script partial-install cleanup.
+- I5 — upstream installer fetched from the master branch and latest endpoint release (Makefile:18); a config-format change would break install.sh:21-45. ADR 0001 pinning not implemented; the release ships trusttunnel_endpoint.sig. Fix: pin script by commit SHA and endpoint to v1.3.1, verify archive checksum.
+
+### Minor (P2)
+- Restart=on-failure with RestartSec=3 never reaches the default 5/10 s start limit: an ExecStartPre failure restarts forever (fail-closed, noisy). Set StartLimitIntervalSec/StartLimitBurst.
+- Watchdog TimeoutStartSec=15s includes the blocking store-lock wait (nft_guard.py:25); a slow update may cause a false endpoint stop.
+- After UDP conntrack expiry, the first server-to-client packet creates an unmarked original-direction entry and is dropped for blocked client addresses until the client sends again. Test with real QUIC; option: exemption on `meta skuid UID th sport 443`.
+- Interface addresses in firewall.json are frozen at install; an IPv4 change silently breaks replies to blocked-range clients (fail-closed) and the watchdog does not detect it.
+- website.sh:60 checks is-active immediately after restart (Type=simple), so the vpn.toml rollback practically never triggers; wait for listeners.
+- No pruning of old snapshots, cert-* rollback directories (old private keys) or backup archives.
+- Unit hardening: no LimitNOFILE (soft 1024; check /proc/PID/limits), RestrictAddressFamilies, ProtectKernel*, PrivateDevices, SystemCallFilter. List downloads and parsing run as root.
+- Release hygiene: `make version` prints stage 3.2; README says pre-alpha, release notes alpha; systemd/README.md and config/README.md stale; lib/nft_emergency.py unused.
+- install.sh:16 exits silently; git missing from dependencies although website.sh needs it; nothing verifies vpn.toml does not forward through an upstream SOCKS proxy, which would defeat IP filtering.
+
+### Fix plan
+- P0: C1, C2, then one real make install on disposable Debian 13 and Ubuntu 26.04 hosts.
+- P1: I1–I5, version and documentation hygiene.
+- P2: items above.
+- Backlog: automated restore, endpoint upgrade, signature verification, alerting, independent fail-closed (for example a dedicated network namespace).
