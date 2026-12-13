@@ -22,3 +22,7 @@ The endpoint service restores and verifies filtering before startup. A periodic 
 ## Installation
 
 The experimental fresh-only installer checks prerequisites, runs the upstream wizard, configures permissions and interface addresses, stages and activates lists, provisions Certbot, installs units, starts services and runs local diagnostics. No general host firewall or complete rollback is implemented. Clean deployment and external reachability tests are pending.
+
+## Backup and firewall concurrency
+
+The guard, statistics and backup readers share the list lock. Writers still require exclusive access. Backup copies the verified active pointer, manifest and both address lists to a private staging directory under the backup root. It releases the list lock before rechecking the copy, compressing and reading back the archive. A later update can change the live snapshot while the archive retains the earlier consistent pair. The separate certificate lock still serializes backup and certificate deployment. Slow writers or resource exhaustion can still delay watchdog checks.

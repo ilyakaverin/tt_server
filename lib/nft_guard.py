@@ -21,8 +21,8 @@ def canonical(raw):
 
 
 def check(store, uid, interface, addresses, port=443):
-    with (store / ".lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+    with (store / ".lock").open("r") as lock:
+        fcntl.flock(lock, fcntl.LOCK_SH)
         rules = render_filter(active(store), uid, interface, addresses, port)
         command = ["nft", "-j", "list", "table", "inet", "tt_filter"]
         live = subprocess.check_output(command)

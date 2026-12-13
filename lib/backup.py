@@ -2,10 +2,29 @@
 import fcntl
 import os
 from pathlib import Path
+import shutil
 import tarfile
 import tempfile
 from datetime import datetime, timezone
-from lib.active_snapshot import active
+from lib.active_snapshot import NAMES, active
+
+
+def add_snapshot(archive, store, dest):
+    """Freeze only the verified list files. Never compress under the store lock."""
+    with tempfile.TemporaryDirectory(prefix=".lists-", dir=dest) as tmp:
+        staged = Path(tmp)
+        with (store / ".lock").open("r") as lock:
+            fcntl.flock(lock, fcntl.LOCK_SH)
+            snapshot = active(store)
+            copy = staged / snapshot.name
+            copy.mkdir(mode=0o700)
+            shutil.copy2(store / "active", staged / "active")
+            for name in ("manifest.json", *NAMES):
+                shutil.copy2(snapshot / name, copy / name)
+        active(staged)
+        for path in (staged / "active", copy):
+            archive.add(path, arcname=str(store / path.name).lstrip("/"))
+
 
 def main():
     if os.geteuid() != 0:
@@ -13,11 +32,9 @@ def main():
     os.umask(0o077)
     dest = Path("/var/backups/tt-server")
     store = Path("/var/lib/tt-server/lists")
-    with open("/run/lock/tt-server-cert.lock", "a") as certlock, (store / ".lock").open("a") as listlock:
+    with open("/run/lock/tt-server-cert.lock", "a") as certlock:
         fcntl.flock(certlock, fcntl.LOCK_EX)
-        fcntl.flock(listlock, fcntl.LOCK_EX)
-        snapshot = active(store)
-        required = [Path("/opt/trusttunnel"), Path("/etc/tt-server"), store / "active", snapshot]
+        required = [Path("/opt/trusttunnel"), Path("/etc/tt-server")]
         optional = [Path("/etc/letsencrypt"), Path("/etc/nginx"), Path("/var/www/tt-website")]
         optional += [Path("/etc/systemd/system") / name for name in (
             "trusttunnel.service", "tt-firewall-watch.service", "tt-firewall-watch.timer",
@@ -27,6 +44,7 @@ def main():
         try:
             with os.fdopen(fd, "wb") as stream:
                 with tarfile.open(fileobj=stream, mode="w:gz") as archive:
+                    add_snapshot(archive, store, dest)
                     for path in required:
                         if not path.exists():
                             raise ValueError(f"missing required path: {path}")
