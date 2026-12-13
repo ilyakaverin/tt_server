@@ -11,6 +11,8 @@ Minimal TrustTunnel endpoint management and server-side destination-IP filtering
 - TCP 80 reachable for ACME HTTP-01; TCP/UDP 443 available for the endpoint.
 - Configure host/provider firewall separately and preserve SSH access. The project does not configure a general host firewall.
 
+If cloud-init is installed, preflight waits for completion. Exit code 2 produces a warning and lets installation and diagnostics continue. Review recoverable errors with `cloud-init status --long`. Other nonzero codes fail preflight.
+
 ## Experimental installation
 
 On a fresh disposable VPS with Git installed, as root:

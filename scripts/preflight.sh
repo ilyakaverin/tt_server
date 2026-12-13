@@ -16,6 +16,12 @@ done
 audit=$(dpkg --audit)
 [ -z "$audit" ] || fail "Unfinished package operations: $audit"
 if command -v cloud-init >/dev/null; then
-  cloud-init status --wait >/dev/null || fail "cloud-init not healthy"
+  rc=0
+  cloud-init status --wait >/dev/null || rc=$?
+  case "$rc" in
+    0) ;;
+    2) echo "WARNING: cloud-init completed with recoverable errors. Check cloud-init status --long." >&2 ;;
+    *) fail "cloud-init status --wait failed (exit $rc)" ;;
+  esac
 fi
 printf 'Preflight OK: %s %s\n' "$ID" "$VERSION_ID"

@@ -309,3 +309,9 @@ Watchdog and doctor check the loaded unit properties, mandatory startup gate, Ma
 - Checked make -n install-trusttunnel. Ran the wrapper against official downloads as an ordinary user in a temporary directory. Extraction succeeded and trusttunnel_endpoint --version returned 1.3.1. Replayed the official files via a local curl stub with one byte appended to the archive. SHA-256 mismatch stopped installation before destination creation.
 - bash tests/install_endpoint.sh passed for valid fixtures, corrupt script, corrupt archive, incomplete manifest and existing destination. All 22 Python tests, unshare -Ur bash tests/endpoint_user.sh and bash tests/nftables_ordering.sh passed.
 - No wizard, system service, clean VPS installation or deployment performed. Detached signature verification remains deferred. No release artifacts committed.
+
+## I7 cloud-init preflight (#9)
+- Reviewed #9, bootstrap, preflight and the doctor environment probe at 617cafd. Checked https://docs.cloud-init.io/en/latest/explanation/return_codes.html for the status semantics introduced in 23.4.
+- Reproduced the failing preflight with the new fixture before changing the script. Keep the environment probe and wait for cloud-init when present. Exit 2 now warns on stderr so doctor users can see it even when stdout is captured. Exit 1 and unexpected failures still block preflight. Updated README with the diagnostic command.
+- sh -n scripts/preflight.sh and bash -n tests/preflight.sh passed. bash tests/preflight.sh passed ten cases using Debian 13 and Ubuntu 26.04 metadata and stub commands (absent, 0, 2, 1, 127 for each). No actual cloud image or VPS modified or tested.
+- All 22 Python tests passed, along with tests/install_endpoint.sh, tests/endpoint_user.sh in a user namespace and tests/nftables_ordering.sh.
