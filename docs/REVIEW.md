@@ -285,3 +285,6 @@ Tracked as GitHub issues.
 - P1: #6 (I6), #7 (I1), #8 (I5), #9 (I7), #10 (I8), #11 (I4), #12 (I2), #13 (I3), #14 release hygiene.
 - P2: #15 start limit and stop timeout, #16 UDP after conntrack expiry, #17 address drift and unsafe vpn.toml options, #18 website.sh listeners, #19 retention, #20 hardening and code hygiene.
 - Backlog: #21 event-driven watchdog and independent fail-closed, #22 alerting, #23 endpoint upgrade, #24 automated restore.
+
+## C1 remediation (#3)
+Keep umask 077 for wizard secrets. Reject unsafe directory and executable ownership, type or mode before granting the service group access to both at 0750. The isolated permission test uses a temporary tree and stubs account management, ownership changes and the service-user probe. Real user access and clean installation remain part of #5.
