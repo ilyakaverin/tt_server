@@ -20,7 +20,7 @@ First experimental milestone of tt_server: minimal TrustTunnel endpoint manageme
 - Only Ubuntu 26.04 and Debian 13 x86_64 are intended targets; clean installation on both remains unverified.
 - IP ranges are not equivalent to domain or service filtering; shared CDN ranges may cause overblocking or gaps.
 - The watchdog is periodic and reactive, not an instantaneous fail-closed guarantee.
-- The installer invokes the upstream TrustTunnel installation script without pinning a version or independently verifying its signature.
+- The original alpha installer lacked version pinning. Post-audit main pins 1.3.1 and checks SHA-256 for the script and archive. Independent signature verification remains pending.
 - Host/provider firewall configuration is separate; preserve SSH access and allow required TCP/UDP ports.
 - Backups are local, unencrypted, contain secrets, and automated restore is not implemented.
 - Core upgrades and automated restore are deferred to the backlog.

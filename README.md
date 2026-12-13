@@ -22,7 +22,7 @@ sh bootstrap.sh
 make install
 ```
 
-Follow the official interactive TrustTunnel wizard: listen on 0.0.0.0:443, use one main hostname, default configuration and certificate paths, and configure credentials and a valid certificate. Enable TCP and UDP listeners. The installer uses the upstream installation script, then provisions the dedicated user, IP lists, nftables filter, Certbot and systemd services. It refuses an existing installation; interrupted installation may require manual recovery. Do not rerun blindly.
+Follow the official interactive TrustTunnel wizard: listen on 0.0.0.0:443, use one main hostname, default configuration and certificate paths, and configure credentials and a valid certificate. Enable TCP and UDP listeners. The installer verifies both the TrustTunnel 1.3.1 Linux x86_64 archive and the commit-pinned upstream script against config/trusttunnel.sha256 before running the script with the local archive. Ignore the upstream service template instructions. The project then provisions the dedicated user, IP lists, nftables filter, Certbot and systemd services. It refuses an existing installation; interrupted installation may require manual recovery. Do not rerun blindly.
 
 Optional website: `make website` installs nginx on loopback port 8080 and serves the project's predefined static website repository via the endpoint reverse proxy.
 

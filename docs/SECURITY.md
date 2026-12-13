@@ -6,7 +6,7 @@ IP filtering is not complete domain/service filtering. Shared hosting and CDN ad
 
 Preserve SSH, unrelated firewall rules and host ICMPv6. Configure a separate host/provider firewall; the installer does not implement one. Never log packet payloads or credentials.
 
-The installer executes the official upstream remote installation script without independent signature verification or version pinning. Review upstream changes before running it.
+The installer checks the official 1.3.1 archive and commit-pinned installation script against config/trusttunnel.sha256 before execution. Protect the checkout and independently review both hashes when updating pins. The installer does not verify the detached release signature.
 
 Restrict configuration, certificate and credential permissions. Backups contain secrets, are local and unencrypted; store any exported copies securely. Automated restoration is pending.
 

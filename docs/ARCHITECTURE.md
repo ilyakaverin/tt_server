@@ -1,6 +1,6 @@
 # Architecture
 
-The project uses the official TrustTunnel installer and interactive wizard. Endpoint 1.3.1 was exercised during development; the current installer follows upstream rather than pinning a version. No independent release-signature verification is implemented.
+The project uses the official TrustTunnel installer and interactive wizard. The installer pins endpoint 1.3.1 and the upstream script commit, checks both SHA-256 digests in a private temporary directory and passes the verified archive to the script with -p. No independent release-signature verification is implemented.
 
 The endpoint runs under a dedicated non-root UID with CAP_NET_BIND_SERVICE. nftables OUTPUT rules filter destination IPv4/IPv6 ranges for that UID, with a conntrack-marked ingress-reply exemption. The host resolver remains unchanged. ICMP and broader protocol coverage remain unverified.
 
