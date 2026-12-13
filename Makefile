@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 .PHONY: help preflight deps check version install-trusttunnel website start stop restart status logs stats doctor update backup install
 help:
-	@printf '%s\n' 'install    Experimental fresh installation' 'preflight  Check supported environment' 'deps       Install missing dependencies' 'check      Check environment and tools' 'version    Show project revision' 'install-trusttunnel  Install official endpoint and run setup wizard' 'website    Configure optional static website' 'start      Start VPN' 'stop       Stop VPN' 'restart    Restart VPN' 'status     Show component status' 'logs       Show recent VPN logs' 'stats      Show firewall counters' 'doctor     Diagnose server health' 'update     Refresh IP lists' 'backup     Create local backup'
+	@printf '%s\n' 'install    Experimental fresh installation' 'preflight  Check supported environment' 'deps       Install missing dependencies' 'check      Check environment and tools' 'version    Show project version' 'install-trusttunnel  Install official endpoint and run setup wizard' 'website    Configure optional static website' 'start      Start VPN' 'stop       Stop VPN' 'restart    Restart VPN' 'status     Show component status' 'logs       Show recent VPN logs' 'stats      Show firewall counters' 'doctor     Diagnose server health' 'update     Refresh IP lists' 'backup     Create local backup'
 preflight:
 	@sh scripts/preflight.sh
 deps:
@@ -10,8 +10,7 @@ check: preflight
 	@set -e; for cmd in make bash python3 curl gpg nft ip certbot gzip tar sha256sum; do command -v "$$cmd" >/dev/null || { echo "Missing $$cmd" >&2; exit 1; }; done
 	@echo 'Environment tools available'
 version:
-	@printf '%s\n' 'tt_server development (stage 3.2)'
-	@if command -v git >/dev/null && git rev-parse --is-inside-work-tree >/dev/null 2>&1; then git rev-parse --short HEAD; fi
+	@printf '%s\n' '0.1.0-alpha'
 
 install-trusttunnel: preflight
 	@bash scripts/install-endpoint.sh /opt/trusttunnel

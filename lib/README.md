@@ -1,3 +1,17 @@
-# Libraries
+# Python modules
 
-Reserved for common Bash helpers and Python standard-library CIDR validation and merging.
+The Makefile and systemd units invoke modules with `python3 -m lib.<module>` from the repository root. They use the Python standard library and system tools.
+
+| Area | Modules |
+| --- | --- |
+| Installation and endpoint checks | install_network, endpoint_identity, endpoint_health |
+| Text and binary feeds, admission policy | networks, geoip, feed_policy |
+| Snapshot storage, validation and active pointer | snapshots, active_snapshot |
+| nftables generation | nft_render, nft_filter, nft_update |
+| Activation, transactions and live comparison | nft_activate, nft_transaction, nft_guard |
+| Startup, watchdog, refresh and diagnostics | firewall_ready, firewall_watch, firewall_update, update_state, firewall_stats, doctor |
+| Certificates and backups | cert_deploy, backup |
+
+[nft_emergency.py](nft_emergency.py) renders a separate UID isolation table for [reply and recovery tests](../tests/firewall_replies.sh) and [unit tests](../tests/test_nft_emergency.py). Production watchdog failures trigger [tt-firewall-stop.service](../systemd/tt-firewall-stop.service). No production unit installs the experimental table.
+
+See [architecture](../docs/ARCHITECTURE.md) for storage, locking and lifecycle details.

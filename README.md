@@ -2,7 +2,7 @@
 
 Minimal TrustTunnel endpoint management and server-side destination-IP filtering.
 
-**Status: pre-alpha development.** Individual components have been exercised on an existing Ubuntu server; the integrated installer has not been tested on a clean VPS. Do not use it to upgrade an existing installation.
+**[0.1.0-alpha](docs/RELEASE_NOTES_v0.1.0-alpha.md) · Experimental.** Individual components have been exercised on an existing Ubuntu server; the integrated installer has not been tested on a clean VPS. Do not use it to upgrade an existing installation.
 
 ## Requirements
 
@@ -59,7 +59,7 @@ Run from /opt/tt-server as root.
 | --- | --- |
 | make help | Available commands |
 | make check | Environment and tools |
-| make version | Development revision |
+| make version | Project version (0.1.0-alpha) |
 | make start / stop / restart | Endpoint lifecycle |
 | make status | Endpoint, watchdog and nginx status |
 | make logs | Recent endpoint journal |
@@ -91,6 +91,12 @@ systemctl list-timers --all tt-cert-reconcile.timer
 ```
 
 Backups are stored under /var/backups/tt-server with mode 0600. They contain secrets, are not encrypted, and do not replace offsite backups. Automated restore is not implemented.
+
+## Development
+
+Run `make version` for the project version and `git rev-parse --short HEAD` for the checkout revision. The pinned upstream endpoint has its own version. See the [test guide](tests/README.md) for local and privileged checks.
+
+The [foundation decision](docs/adr/0001-foundation.md) explains the design. Directory guides cover [configuration](config/README.md), [scripts](scripts/README.md), [Python modules](lib/README.md), [systemd units](systemd/README.md) and [templates](templates/README.md).
 
 ## Limitations and backlog
 
