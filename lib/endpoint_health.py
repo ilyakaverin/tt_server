@@ -1,7 +1,8 @@
-"""Endpoint readiness shared by diagnostics and certificate deployment."""
+"""Endpoint readiness shared by diagnostics, certificate deployment and website setup."""
 import json
 from pathlib import Path
 import subprocess
+import sys
 import time
 
 
@@ -32,3 +33,10 @@ def wait_ready():
             if time.monotonic() >= deadline:
                 raise
             time.sleep(1)
+
+
+if __name__ == "__main__":
+    try:
+        wait_ready()
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+        sys.exit(f"Endpoint readiness failed: {exc}")

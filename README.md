@@ -30,6 +30,10 @@ Follow the official interactive TrustTunnel wizard: listen on 0.0.0.0:443, use o
 
 Optional website: `make website` installs nginx on loopback port 8080 and serves the project's predefined static website repository via the endpoint reverse proxy.
 
+Website setup waits about ten seconds for both TCP and UDP listeners owned by the endpoint main process. It checks readiness again after the watchdog check. If a newly added reverse proxy section prevents startup, setup restores the previous vpn.toml, attempts one restart and verifies the listeners. The command still exits with an error after a successful recovery. Check the service journal if recovery fails.
+
+This rollback covers vpn.toml only. nginx, installed packages and website files can remain changed. A failed watchdog check or final readiness check ends setup without another restart. Inspect `make doctor` and verify public HTTPS separately.
+
 ## Service identity
 
 Do not install the upstream trusttunnel.service.template. It can run the endpoint as root outside the UID filter. Use the project unit at /etc/systemd/system/trusttunnel.service with the default system.slice, the mandatory firewall startup command and no drop-ins. Even unrelated drop-ins or child cgroups fail the check.
