@@ -70,10 +70,10 @@ As an ordinary user, run the control with the archive path as the first argument
 bash tests/quic_idle.sh /tmp/trusttunnel-v1.3.1-linux-x86_64.tar.gz control
 ```
 
-The control requires successful HTTP/3 responses for immediate and eight-second delayed requests. It does not test the firewall. On a disposable target VM only, run the following separately as root with the namespace prerequisites above and setpriv.
+The control requires successful HTTP/3 responses for immediate and eight-second delayed requests. A UDP relay measures both directions with the same monotonic clock as the origin. It records packet times in memory without logging payloads. The request must be silent for more than four seconds immediately before the origin responds. The control leaves kernel timeouts unchanged and cannot verify expiry. On a disposable target VM only, run the following separately as root with the namespace prerequisites above and setpriv.
 
 ```sh
 bash tests/quic_idle.sh /tmp/trusttunnel-v1.3.1-linux-x86_64.tar.gz kernel
 ```
 
-The reproducer uses isolated client and endpoint network namespaces. It sets both UDP conntrack timeouts to four seconds in the endpoint namespace only. The client uses a blocked documentation address. A successful reproduction requires a working initial request, a delayed origin response, curl timeout, a higher IPv4 drop count and a working new request. Inspect any failure before drawing conclusions. A client sending keepalives faster than four seconds may preserve tracking. This tests the HTTP/3 reverse proxy path, not authenticated VPN traffic or connection migration.
+The reproducer uses isolated client and endpoint network namespaces. The client uses a blocked documentation address. Only the endpoint namespace changes both UDP conntrack timeouts. First the delayed request must succeed with 30-second tracking and no additional IPv4 drops. With four-second tracking, a new source port avoids reusing the baseline flow. Reproduction requires measured silence, a delayed origin response, curl timeout, a higher IPv4 drop count and a working fresh request. Inspect any failure before drawing conclusions. A client sending keepalives faster than four seconds may preserve tracking. This tests the HTTP/3 reverse proxy path, not authenticated VPN traffic or connection migration.

@@ -48,6 +48,7 @@ server_address="127.0.0.1:18444"
 path_mask="/"
 h3_backward_compatibility=false
 EOF
+cp tests/quic_probe.py "$work/"
 cat >"$work/origin.py" <<'PY'
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import time
@@ -55,7 +56,11 @@ import time
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         delay = int(self.path[1:])
+        started = time.monotonic()
         time.sleep(delay)
+        if delay:
+            with open("origin.times", "x") as times:
+                print(started, time.monotonic(), file=times)
         self.send_response(200)
         self.send_header("Content-Length", "2")
         self.end_headers()
@@ -74,6 +79,7 @@ fi
 cd "$work"
 "${runner[@]}" bash -s -- "$mode" "$addr" "$(readlink /proc/self/ns/net)" <<'SH'
 set -euo pipefail
+timeout=4
 client=()
 server=()
 cleanup() {
@@ -97,14 +103,20 @@ if [[ $1 == kernel ]]; then
     [[ $(readlink "/proc/$peer/ns/net") != $(readlink /proc/self/ns/net) ]]
     ip link set veth1 netns "$peer"
     client=(nsenter -t "$peer" -n)
+    "${client[@]}" ip link set lo up
     ip addr add 192.0.2.1/24 dev veth0
     ip link set veth0 up
     "${client[@]}" ip addr add 192.0.2.2/24 dev veth1
     "${client[@]}" ip link set veth1 up
     nft -f filter.nft
-    for name in nf_conntrack_udp_timeout nf_conntrack_udp_timeout_stream; do
-        echo 4 >"/proc/sys/net/netfilter/$name"
-    done
+    set_timeouts() {
+        local name
+        for name in nf_conntrack_udp_timeout nf_conntrack_udp_timeout_stream; do
+            echo "$1" >"/proc/sys/net/netfilter/$name"
+            [[ $(<"/proc/sys/net/netfilter/$name") == "$1" ]]
+        done
+    }
+    set_timeouts 30
     server=(setpriv --reuid=65534 --regid=65534 --clear-groups)
 fi
 python3 origin.py >sent.log 2>origin.log &
@@ -122,7 +134,7 @@ request() {
 }
 [[ $(request 0 "$2") == 'ok 3' ]]
 if [[ $1 == control ]]; then
-    [[ $(request 8 "$2") == 'ok 3' ]]
+    python3 quic_probe.py "$2" "$timeout"
     echo 'HTTP/3 control passed with an eight-second delayed response'
 else
     drops() {
@@ -134,9 +146,14 @@ assert len(counts) == 1
 print(counts[0])'
     }
     before=$(drops)
+    "${client[@]}" python3 quic_probe.py "$2" "$timeout" 19443
+    [[ $(drops) == "$before" ]]
+    echo 'Delayed HTTP/3 baseline passed with 30-second tracking'
+    rm origin.times
+    set_timeouts "$timeout"
     rc=0
-    request 8 "$2" >/dev/null || rc=$?
-    grep -qx 'sent 8' sent.log
+    "${client[@]}" python3 quic_probe.py "$2" "$timeout" 19444 || rc=$?
+    [[ $(grep -cx 'sent 8' sent.log) == 2 ]]
     kill -0 "$endpoint"
     [[ $rc == 28 && $(drops) -gt $before ]]
     [[ $(request 0 "$2") == 'ok 3' ]]
