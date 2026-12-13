@@ -31,6 +31,8 @@ The input chain sets a conntrack mark on packets arriving at the configured addr
 
 After UDP state expires, the first server datagram can create a new unmarked flow. If the client address belongs to a blocked prefix, the normal egress rule drops that datagram. A new client connection can restore connectivity. Read the host's nf_conntrack_udp_timeout and nf_conntrack_udp_timeout_stream under /proc/sys/net/netfilter. Measure time between actual packets, since keepalives can refresh the entry even while an application request is waiting.
 
+The [HTTP/3 experiment](../tests/README.md#http3-idle-response-experiment-16) reproduced the loss on Debian's 6.12.117 cloud kernel with TrustTunnel 1.3.1. With an IPv4 client in the blocked set and eight seconds of measured silence, the response arrived with both UDP tracking timeouts at 30 seconds. At four seconds the client timed out, the IPv4 drop counter increased and a new request succeeded. These are accelerated test settings inside a network namespace. The experiment covers the reverse proxy path and does not establish how often authenticated VPN clients encounter this condition at host defaults.
+
 The pinned endpoint sets QUIC max idle timeout from client_listener_timeout_secs (default 600 seconds). Actual traffic also depends on the peer. Neither the listener timeout nor a long HTTP request establishes how long a flow was silent. A blanket source-port exception could also permit unrelated outbound UDP. Keep the marked-reply requirement until a narrower alternative has passed both positive reply and negative egress tests.
 
 ## Forwarding assumptions

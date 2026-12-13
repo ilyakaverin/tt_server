@@ -67,7 +67,9 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(b"ok")
         print("sent", delay, flush=True)
 
-HTTPServer(("127.0.0.1", 18444), Handler).serve_forever()
+with HTTPServer(("127.0.0.1", 18444), Handler) as server:
+    print("ready", flush=True)
+    server.serve_forever()
 PY
 runner=()
 if [[ $mode == kernel ]]; then
@@ -124,10 +126,14 @@ origin=$!
 "${server[@]}" ./trusttunnel_endpoint vpn.toml hosts.toml --jobs 1 >endpoint.log 2>&1 &
 endpoint=$!
 for _ in {1..100}; do
-    grep -q 'Listening to UDP' endpoint.log && break
+    kill -0 "$endpoint" "$origin"
+    if grep -qx ready sent.log && grep -q 'Listening to UDP' endpoint.log; then
+        break
+    fi
     sleep .05
 done
-kill -0 "$endpoint" "$origin"
+grep -qx ready sent.log || { echo 'Origin did not become ready' >&2; exit 1; }
+grep -q 'Listening to UDP' endpoint.log || { echo 'Endpoint did not become ready' >&2; exit 1; }
 request() {
     "${client[@]}" curl -q --noproxy '*' --http3-only --resolve "localhost:18443:$2" \
         --cacert cert.pem --max-time 12 -fsS -w ' %{http_version}' "https://localhost:18443/$1"
