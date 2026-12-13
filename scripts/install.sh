@@ -52,11 +52,11 @@ sh scripts/firewall-ready.sh --initial "${snapshot##*/}"
 certbot certonly --standalone --preferred-challenges http -d "$domain"
 sh scripts/cert-deploy.sh
 install -m 0755 scripts/cert-deploy.sh /etc/letsencrypt/renewal-hooks/deploy/tt-cert-deploy.sh
-for unit in trusttunnel.service tt-firewall-watch.service tt-firewall-watch.timer tt-firewall-stop.service tt-update.service tt-update.timer; do
+for unit in trusttunnel.service tt-firewall-watch.service tt-firewall-watch.timer tt-firewall-stop.service tt-update.service tt-update.timer tt-cert-reconcile.service tt-cert-reconcile.timer; do
     install -m 0644 "systemd/$unit" /etc/systemd/system/
 done
 systemctl daemon-reload
-trap 'systemctl disable --now trusttunnel.service tt-firewall-watch.timer tt-update.timer || :; rm -rf -- "$work"' EXIT
+trap 'systemctl disable --now trusttunnel.service tt-firewall-watch.timer tt-update.timer tt-cert-reconcile.timer || :; rm -rf -- "$work"' EXIT
 systemctl start trusttunnel.service
 systemctl start tt-firewall-watch.timer
 for attempt in {1..10}; do
@@ -65,6 +65,6 @@ for attempt in {1..10}; do
     sleep 1
 done
 systemctl enable trusttunnel.service tt-firewall-watch.timer
-systemctl enable --now tt-update.timer certbot.timer
+systemctl enable --now tt-update.timer tt-cert-reconcile.timer certbot.timer
 trap 'rm -rf -- "$work"' EXIT
 echo 'INSTALL OK'

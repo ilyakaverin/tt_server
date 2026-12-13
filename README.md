@@ -47,7 +47,16 @@ Client configuration links can be generated with the official endpoint CLI from 
 
 ## Maintenance
 
-The update timer refreshes lists daily around 04:00 UTC with randomized delay. The watchdog checks the live filter approximately every 30 seconds and requests endpoint shutdown on failure. Certbot handles certificate renewal using a deploy hook. Check timer status with `systemctl list-timers --all` and inspect journals on failure.
+The update timer refreshes lists daily around 04:00 UTC with randomized delay. The watchdog checks the live filter approximately every 30 seconds and requests endpoint shutdown on failure. Certbot renews the certificate and invokes the deployment hook. The persistent tt-cert-reconcile.timer retries deployment at 02:00 and 14:00 UTC. An unchanged pair does not restart the endpoint. After a certificate change on a running endpoint, deployment waits about ten seconds for the active service and its TCP and UDP listeners. Unrelated website or environment failures do not trigger rollback. The doctor command separately checks for a Certbot fullchain mismatch and less than 21 days of validity. Check timer status with `systemctl list-timers --all` and inspect journals on failure.
+
+For an existing project installation with the standard Certbot lineage and deploy hook, updating the checkout alone does not enable retries. After reviewing the new code, install the timer from /opt/tt-server as root. A pending certificate change can restart the running endpoint.
+
+```sh
+install -m 0644 systemd/tt-cert-reconcile.service systemd/tt-cert-reconcile.timer /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now tt-cert-reconcile.timer
+systemctl list-timers --all tt-cert-reconcile.timer
+```
 
 Backups are stored under /var/backups/tt-server with mode 0600. They contain secrets, are not encrypted, and do not replace offsite backups. Automated restore is not implemented.
 

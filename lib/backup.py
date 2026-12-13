@@ -21,7 +21,8 @@ def main():
         optional = [Path("/etc/letsencrypt"), Path("/etc/nginx"), Path("/var/www/tt-website")]
         optional += [Path("/etc/systemd/system") / name for name in (
             "trusttunnel.service", "tt-firewall-watch.service", "tt-firewall-watch.timer",
-            "tt-firewall-stop.service", "tt-update.service", "tt-update.timer")]
+            "tt-firewall-stop.service", "tt-update.service", "tt-update.timer",
+            "tt-cert-reconcile.service", "tt-cert-reconcile.timer")]
         fd, tmp = tempfile.mkstemp(prefix=".backup-", dir=dest)
         try:
             with os.fdopen(fd, "wb") as stream:

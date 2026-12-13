@@ -6,15 +6,12 @@ import shutil
 import subprocess
 import tempfile
 import tomllib
+from lib.endpoint_health import wait_ready
 
 def run(*args):
     return subprocess.check_output(args)
 
-def main():
-    if os.geteuid() != 0:
-        raise ValueError("root required")
-    os.umask(0o077)
-    root = Path("/opt/trusttunnel")
+def managed_lineage(root):
     hosts = tomllib.loads((root / "hosts.toml").read_text())["main_hosts"]
     if len(hosts) != 1:
         raise ValueError("single main host required")
@@ -24,7 +21,15 @@ def main():
         raise ValueError("invalid hostname")
     if (host["cert_chain_path"], host["private_key_path"]) != ("certs/cert.pem", "certs/key.pem"):
         raise ValueError("unsupported certificate layout")
-    lineage = Path("/etc/letsencrypt/live") / domain
+    return Path("/etc/letsencrypt/live") / domain
+
+def main():
+    if os.geteuid() != 0:
+        raise ValueError("root required")
+    os.umask(0o077)
+    root = Path("/opt/trusttunnel")
+    lineage = managed_lineage(root)
+    domain = lineage.name
     if os.environ.get("RENEWED_LINEAGE", str(lineage)) != str(lineage):
         return
     cert, key = root / "certs/cert.pem", root / "certs/key.pem"
@@ -55,8 +60,7 @@ def main():
                 os.replace(newkey, key)
                 if running:
                     run("systemctl", "start", "trusttunnel.service")
-                    run("systemctl", "is-active", "trusttunnel.service")
-                    run("python3", "-m", "lib.doctor")
+                    wait_ready()
             except Exception:
                 run("systemctl", "stop", "trusttunnel.service")
                 for old in (cert, key):

@@ -17,7 +17,7 @@ The endpoint runs under a dedicated non-root UID with CAP_NET_BIND_SERVICE. nfta
 
 Feeds: ipverse country and geo lists and XTLS in-ru. Validate, normalize and merge CIDRs, reject empty/default routes and suspicious changes, stage content-addressed snapshots, apply both families in one nftables transaction, retain the last-good pointer. Kernel and disk updates are not jointly atomic; recovery uses the verified active snapshot.
 
-The endpoint service restores and verifies filtering before startup. A periodic watchdog checks the live table and requests shutdown on failure. The update timer refreshes lists daily. Certbot standalone HTTP-01 and a deploy hook manage certificate replacement. Optional nginx serves static files on loopback port 8080 through the endpoint reverse proxy.
+The endpoint service restores and verifies filtering before startup. A periodic watchdog checks the live table and requests shutdown on failure. The update timer refreshes lists daily. Certbot standalone HTTP-01 and a deploy hook manage certificate replacement. A persistent twice-daily timer retries the same deployment under the certificate lock. Rollback after restart depends on endpoint readiness, including both listeners owned by MainPID. This does not verify the externally served TLS chain. Optional nginx serves static files on loopback port 8080 through the endpoint reverse proxy.
 
 ## Installation
 
