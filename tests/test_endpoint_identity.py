@@ -71,9 +71,72 @@ ExecStartPre={ path=/bin/sh ; argv[]=/bin/sh /opt/tt-server/scripts/firewall-rea
         with self.assertRaisesRegex(ValueError, "child cgroup"):
             self.check()
 
+    ACTIVE = "ActiveState=active\nInvocationID=" + "a" * 32
+
+    def watch(self, after=None, *, before=ACTIVE, unit=None, table_error=None):
+        replies = [before, b"991", unit or self.show.return_value, after]
+        self.show.side_effect = replies
+        config = self.root / "firewall.json"
+        config.write_text('{"interface":"eth0","addresses":[],"port":443}')
+        with patch.object(firewall_watch, "Path", return_value=config), \
+                patch.object(firewall_watch, "check_identity", self.check), \
+                patch.object(firewall_watch, "check", side_effect=table_error) as guard, \
+                patch("builtins.print") as log:
+            firewall_watch.main()
+            return log.call_args.args[0], guard.call_count
+
+    def test_watchdog_ready(self):
+        self.assertEqual(self.watch(), ("FIREWALL READY", 1))
+        self.assertEqual(self.show.call_count, 3)
+
+    def test_inactive_before_checks(self):
+        message, calls = self.watch(before="ActiveState=inactive\nInvocationID=")
+        self.assertIn("SKIPPED", message)
+        self.assertEqual((calls, self.show.call_count), (0, 1))
+
+    def test_inactive_and_start_pre_during_identity(self):
+        for state, unit in (
+            ("inactive", self.show.return_value.replace(identity.CGROUP, "")),
+            ("activating", self.show.return_value.replace("MainPID=17", "MainPID=0")),
+        ):
+            with self.subTest(state=state):
+                message, calls = self.watch(self.ACTIVE.replace("=active", "=" + state), unit=unit)
+                self.assertIn("SKIPPED", message)
+                self.assertEqual(calls, 0)
+
+    def test_removed_cgroup_during_restart(self):
+        (self.group / "cgroup.procs").unlink()
+        self.group.rmdir()
+        message, calls = self.watch("ActiveState=inactive\nInvocationID=")
+        self.assertIn("SKIPPED", message)
+        self.assertEqual(calls, 0)
+        with self.assertRaises(FileNotFoundError):
+            self.watch(self.ACTIVE)
+
+    def test_changed_invocation_during_table_check(self):
+        message, calls = self.watch(self.ACTIVE.replace("a" * 32, "b" * 32),
+                                   table_error=ValueError("table mismatch"))
+        self.assertIn("SKIPPED", message)
+        self.assertEqual(calls, 1)
+
     def test_watchdog_propagates_identity_failure(self):
-        self.show.side_effect = [b"991", self.show.return_value.replace("User=trusttunnel", "User=root")]
-        with patch.object(Path, "read_text", return_value="{}"), patch.object(firewall_watch, "check") as guard:
-            with self.assertRaisesRegex(ValueError, "unexpected User"):
-                firewall_watch.main()
-            guard.assert_not_called()
+        unit = self.show.return_value.replace("User=trusttunnel", "User=root")
+        with self.assertRaisesRegex(ValueError, "unexpected User"):
+            self.watch(self.ACTIVE, unit=unit)
+
+    def test_same_invocation_fails_closed(self):
+        with self.assertRaisesRegex(ValueError, "table mismatch"):
+            self.watch(self.ACTIVE, table_error=ValueError("table mismatch"))
+        (self.root / "18/status").write_text("Uid: 0 0 0 0")
+        with self.assertRaisesRegex(ValueError, "unexpected process UID"):
+            self.watch(self.ACTIVE)
+
+    def test_unreadable_properties_fail_closed(self):
+        for bad in (subprocess.CalledProcessError(1, "systemctl"), "ActiveState=inactive",
+                    "InvocationID=\nActiveState=active", "InvocationID=x\nActiveState=",
+                    self.ACTIVE + "\nActiveState=inactive"):
+            with self.subTest(bad=bad):
+                with self.assertRaises((ValueError, subprocess.SubprocessError)):
+                    self.watch(before=bad)
+                with self.assertRaises((ValueError, subprocess.SubprocessError)):
+                    self.watch(bad, table_error=OSError("table unavailable"))

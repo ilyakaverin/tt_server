@@ -6,7 +6,7 @@ The fresh installer copies the project units into /etc/systemd/system. Editing t
 | --- | --- |
 | trusttunnel.service | Restores and checks the firewall in a privileged startup step, then runs the endpoint as trusttunnel. Follows nftables stop and restart through PartOf and After. |
 | tt-firewall-watch.timer | Schedules a check after activation and about 30 seconds after each check finishes. |
-| tt-firewall-watch.service | Checks an active endpoint's identity and live filter with a 15-second timeout. Failure triggers tt-firewall-stop.service. |
+| tt-firewall-watch.service | Checks an active endpoint's identity and live filter with a 15-second timeout. Skips non-active units and discards failures if the invocation changed or left active state. A failure on the same active invocation, unreadable properties or a timeout triggers tt-firewall-stop.service. |
 | tt-firewall-stop.service | Requests an explicit stop of trusttunnel.service. Recovery requires starting the endpoint again. |
 | tt-update.timer and .service | Refresh lists daily at 04:00 UTC plus up to 30 minutes of random delay. The timer is persistent. |
 | tt-cert-reconcile.timer and .service | Retry certificate deployment at 02:00 and 14:00 UTC. The timer is persistent. |

@@ -11,7 +11,7 @@ python3 -B -m unittest discover -s tests
 python3 -B -m unittest tests.test_update_state
 ```
 
-The suite covers feed parsing and admission, snapshots, rule rendering, transaction recovery, service identity, certificate deployment, backups and refresh diagnostics. The [snapshot fixture](snapshot_fixture.py) supplies small documentation ranges for isolated storage and firewall tests.
+The suite covers feed parsing and admission, snapshots, rule rendering, transaction recovery, service identity, watchdog restart races with stubbed systemd properties, certificate deployment, backups and refresh diagnostics. The [snapshot fixture](snapshot_fixture.py) supplies small documentation ranges for isolated storage and firewall tests.
 
 Run the following checks as an ordinary user. The permissions and runtime lock tests require unprivileged user namespaces. The ordering test requires systemd-analyze.
 

@@ -463,3 +463,9 @@ No open issue is obsolete, so none was closed.
 
 ### Verdict
 The P0 code defects C1 and C2 and every P1 item are fixed in code. Release remains gated on #5. Once #5 passes on clean Debian 13 and Ubuntu 26.04 hosts, the verdict is READY WITH LIMITATIONS. #28 fails closed and is unlikely per restart, so it does not block the alpha, but it should be fixed before unattended production use.
+
+## 2026-12-14 — Phase 1.1 (#28)
+
+- Watchdog skips non-active units and rechecks the invocation after identity or table failures. An unchanged active instance or unreadable properties still fail closed. No change to doctor, the checks, OnFailure or units.
+- Passed locally: `python3 -B -m unittest discover -s tests` (87 tests), preflight, install_endpoint, install_flow (10 cases), endpoint_user and runtime_locks under unshare -Ur, nftables_ordering and git diff --check. No shell or unit changes requiring lint or unit verification.
+- Stubbed systemd and temporary cgroup/proc fixtures only. No servers, VM restart loop, live stop/recovery or privileged network tests. #28 remains open for Phase 2. A restart after the last state read can still race the stop job.
