@@ -469,3 +469,9 @@ The P0 code defects C1 and C2 and every P1 item are fixed in code. Release remai
 - Watchdog skips non-active units and rechecks the invocation after identity or table failures. An unchanged active instance or unreadable properties still fail closed. No change to doctor, the checks, OnFailure or units.
 - Passed locally: `python3 -B -m unittest discover -s tests` (87 tests), preflight, install_endpoint, install_flow (10 cases), endpoint_user and runtime_locks under unshare -Ur, nftables_ordering and git diff --check. No shell or unit changes requiring lint or unit verification.
 - Stubbed systemd and temporary cgroup/proc fixtures only. No servers, VM restart loop, live stop/recovery or privileged network tests. #28 remains open for Phase 2. A restart after the last state read can still race the stop job.
+
+## 2026-12-14 — Phase 1.2 (ShellCheck follow-up)
+
+- Reproduced SC1073/SC1072. Replaced the dynamic test operator with explicit directory and regular-file tests. Added negative tests for both wrong types. Ownership, modes and symlink rejection are unchanged. Documented optional lint and scoped SC2016 to the runuser command because the inner shell expands $f.
+- Passed locally: ShellCheck 0.11.0 (`shellcheck -x bootstrap.sh scripts/*.sh tests/*.sh`), `python3 -B -m unittest discover -s tests` (87 tests), preflight, install_endpoint, install_flow (10 cases), `unshare -Ur bash tests/endpoint_user.sh`, runtime_locks under unshare -Ur, nftables_ordering and git diff --check.
+- No unit changes, separate systemd-analyze verify, privileged network checks, VM tests or server operations. Phase 2 pending owner approval.

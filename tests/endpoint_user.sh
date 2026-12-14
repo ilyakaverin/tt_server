@@ -31,7 +31,16 @@ for path in . trusttunnel_endpoint; do
     chmod 750 "$path"
 done
 rm trusttunnel_endpoint
+mkdir trusttunnel_endpoint
+if sh "$work"/setup 2>"$work"/error; then exit 1; fi
+grep -q 'Unsafe endpoint path' "$work"/error
+rmdir trusttunnel_endpoint
 ln -s /bin/true trusttunnel_endpoint
+if sh "$work"/setup 2>"$work"/error; then exit 1; fi
+grep -q 'Unsafe endpoint path' "$work"/error
+cd "$work"
+mv trusttunnel original
+touch trusttunnel
 if sh "$work"/setup 2>"$work"/error; then exit 1; fi
 grep -q 'Unsafe endpoint path' "$work"/error
 echo 'Endpoint permission checks passed'

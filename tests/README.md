@@ -28,6 +28,12 @@ These checks use stubs or temporary units. The ordering test inspects dependenci
 
 The install flow test requires unprivileged user, mount and network namespaces. It runs the checkout’s Makefile and scripts/install.sh against temporary filesystems, with simulated package management, network checks, wizard, feeds, firewall, Certbot, systemd and doctor. It checks startup order, retries, refusal to overwrite an installation and cleanup requests on failure. It cannot establish that the real services start or stop on either target OS.
 
+ShellCheck is an optional development check. Installation and runtime do not require it.
+
+```sh
+shellcheck -x bootstrap.sh scripts/*.sh tests/*.sh
+```
+
 ## Privileged network namespace checks
 
 Use a disposable Linux VM with root access, Bash, Python, nftables, iproute2 and util-linux (unshare and nsenter). The packet tests require IPv6 and veth support. Run each script as root. The scripts create isolated network namespaces themselves.

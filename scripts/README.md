@@ -10,7 +10,7 @@ Use the [top-level Make targets](../README.md) from /opt/tt-server. The scripts 
 | install.sh | Coordinate a fresh install, network checks, wizard, filter, Certbot, units and diagnostics |
 | prepare-storage.sh | Create private state, cache, configuration and backup directories |
 | install-endpoint.sh | Verify both downloads and unpack the pinned endpoint into a new directory |
-| endpoint-user.sh | Prepare the non-login service account and check access to the endpoint files |
+| endpoint-user.sh | Require a real directory and regular endpoint binary, reject symlinks, prepare the non-login account and check file access |
 | fetch-lists.sh | Build a new candidate directory without changing the active filter |
 | firewall-ready.sh | Run initial activation or startup restoration and verification |
 | cert-deploy.sh | Deploy a managed Certbot certificate through the Python module |
