@@ -420,3 +420,46 @@ Watchdog and doctor check the loaded unit properties, mandatory startup gate, Ma
 - The diagnostic run saw eight IPv4 drops. Repeated with the exact updated script in the VM. The delayed response succeeded after 8.002 seconds of measured silence with both UDP tracking timeouts at 30 seconds. At four seconds, the origin responded after 8.001 seconds of silence, curl timed out with zero bytes, the blocked IPv4 counter increased and a new request succeeded. Kernel reproducer exited 0. Unprivileged control also passed with 8.000 seconds of silence. Checked both shell layers and all 80 Python tests passed.
 - Ran all five namespace firewall scripts in the guest. Egress passed 16/16 and replies including emergency isolation passed 12/12. Activation, offline restoration, preservation of unrelated tables, guard rejection and recovery, dual-stack updates, atomic rejection, coordinator rollback and pending recovery passed. Missing-table and nonexistent-set diagnostics were expected negative cases.
 - Documented the confirmed availability limitation in docs/SECURITY.md. Kept #16 open because the packet loss persists. No blanket port exemption or production timeout changes. This HTTP/3 reverse proxy test used a blocked IPv4 client and accelerated timeouts. It does not measure authenticated VPN traffic at host defaults. The temporary guest had no running systemd manager and was not a clean target installation.
+
+## Re-audit after remediation (main at ae42a6c)
+
+- Third read-only review, comparing main against the earlier audit at df0fcf9 and d28ebfd. All 22 audit issues were checked against the code: 14 were closed by the maintainer and 8 remain open. No VPS or production changes.
+- The sandbox runs systemd 255 but not as PID 1, has nftables 1.0.9 and its kernel lacks veth and IPv6. Results there:
+  - All 80 Python tests passed.
+  - Preflight, pinned installer, endpoint permissions (user namespace), runtime locks and static ordering passed.
+  - All ten install-flow cases passed as an unprivileged user. This sandbox resolves python3 through /etc/alternatives, which the test hides under tmpfs, so a test copy symlinked python3 inside the namespace.
+  - firewall_activate, firewall_guard and firewall_transaction passed. firewall_egress and firewall_replies were not run because the kernel lacks veth and IPv6.
+  - systemd-analyze verify of all units with a placeholder executable produced no output. Offline exposure of the endpoint unit is 3.6.
+  - shellcheck 0.11.0 was clean except for scripts/endpoint-user.sh (see the nit below).
+- Pinned upstream files:
+  - Independently downloaded the commit-pinned install.sh and the v1.3.1 archive. Both SHA-256 digests match config/trusttunnel.sha256.
+  - The archive holds the binary, its .sig, LICENSE and the service template.
+  - `--setup-wizard` exists in 1.3.1.
+- Fetched the live feeds through lib.fetch_lists as an unprivileged user. 13,892 IPv4 and 10,018 IPv6 prefixes passed the absolute admission policy. The data was deleted, not committed.
+- No secrets or downloaded lists in the new commits.
+
+### Closed issues verified
+#3 (C1), #4 (C2), #6 (I6), #8 (I5), #9 (I7), #10 (I8), #11 (I4), #12 (I2), #13 (I3), #14, #15, #17, #18 and #19: each fix is present in code and covered by tests, so the closures stand. The I1 ordering fix for #7 is also in the unit. Live behavior remains unverified, as each remediation entry states: wizard, Certbot, timers and real restarts.
+
+### New findings
+- #28 (P2, regression from #6): a watchdog check that overlaps a legitimate endpoint restart fails, and OnFailure stops the new instance with no automatic recovery. Such restarts include certificate deploy or reconcile, make restart, make website, an nftables restart and a crash restart.
+  - When the unit is inactive, ControlGroup is empty, so check_identity fails.
+  - During start-pre, MainPID=0 and the root startup gate is in the cgroup, so check_identity fails.
+  - During an nftables restart, the flush can land inside the guard comparison.
+  - Shown with stubbed systemctl, cgroup and /proc fixtures. Not reproduced on live systemd.
+- Nit: `[ ! "$2" "$1" ]` in scripts/endpoint-user.sh works at runtime, but shellcheck cannot parse it, so the rest of that file is no longer linted. Use explicit `-d`/`-f` tests.
+
+### Open issues
+No open issue is obsolete, so none was closed.
+- #5 remains the release gate. Add these checks to the clean-host run:
+  - tests/nftables_restart.py (#7) and `tests.runtime_hardening --feeds` (#20).
+  - A tt-cert-reconcile.timer run.
+  - Absence of vendor service drop-ins on the stock image, because check_identity rejects any DropInPaths.
+  - Whether the wizard itself issues a certificate, which counts against the Let's Encrypt budget.
+- #7 and #20: the code is complete. Only their VM acceptance runs remain, and these can be folded into the #5 run.
+- #16: all three action items are done (kernel reproduction, notrack guidance, exemption deferred). The packet loss persists by design. The owner decides whether to keep the issue as a known limitation or close it as not planned.
+- #21: PartOf covers systemd stop and restart. Reload, direct `nft -f`, event-driven detection and a re-check before stopping (see #28) remain.
+- #22, #23 and #24 are not implemented and still apply. Backups still do not record the project revision (#24).
+
+### Verdict
+The P0 code defects C1 and C2 and every P1 item are fixed in code. Release remains gated on #5. Once #5 passes on clean Debian 13 and Ubuntu 26.04 hosts, the verdict is READY WITH LIMITATIONS. #28 fails closed and is unlikely per restart, so it does not block the alpha, but it should be fixed before unattended production use.
