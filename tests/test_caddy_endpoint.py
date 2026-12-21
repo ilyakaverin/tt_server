@@ -66,3 +66,13 @@ class LocalEndpointTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "empty"):
                 firewall_ready.main()
             activate.assert_not_called()
+
+    def test_inconsistent_port_cannot_skip_authentication(self):
+        with patch("sys.argv", ["firewall_ready"]), \
+                patch.object(Path, "read_text", return_value='{"port":443}'), \
+                patch.object(firewall_ready.subprocess, "check_output", return_value=b"100"), \
+                patch.object(firewall_ready, "checked_vpn", return_value={"listen_address": endpoint.ADDRESS}), \
+                patch.object(firewall_ready, "activate") as activate:
+            with self.assertRaisesRegex(SystemExit, "modes disagree"):
+                firewall_ready.main()
+            activate.assert_not_called()

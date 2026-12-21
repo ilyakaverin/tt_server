@@ -64,6 +64,7 @@ check_ports
 if [[ $mode == caddy ]]; then
     python3 -m lib.caddy_endpoint
     sh scripts/endpoint-user.sh --pending-certificate
+    echo
     echo 'CADDY STAGED: local endpoint configured. Certificate and activation pending.'
     exit 0
 fi

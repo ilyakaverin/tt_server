@@ -62,3 +62,16 @@ jobs:
           bash tests/install_flow.sh
           unshare -Ur bash tests/endpoint_user.sh
           unshare -Ur bash tests/runtime_locks.sh
+      - name: Verify dedicated account on ephemeral runner
+        run: |
+          sudo bash scripts/install-endpoint.sh /opt/trusttunnel
+          sudo python3 -B - <<'PY'
+          import secrets
+          from lib.caddy_endpoint import ROOT, create
+          create(ROOT, "vpn.test", "fixture", secrets.token_hex(24))
+          PY
+          sudo sh scripts/endpoint-user.sh --pending-certificate
+          sudo python3 -B -c 'from lib.caddy_endpoint import validate; validate()'
+          test "$(id -u trusttunnel)" -ne 0
+          test "$(sudo stat -c '%U:%G:%a' /opt/trusttunnel/credentials.toml)" = root:trusttunnel:640
+          sudo runuser -u trusttunnel -- test ! -w /opt/trusttunnel
