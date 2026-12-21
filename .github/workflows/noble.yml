@@ -3,12 +3,18 @@ on:
   push:
     branches: [feature/caddy-l4-integration]
     paths:
+      - lib/caddy_endpoint.py
+      - lib/endpoint_config.py
       - .github/workflows/noble.yml
       - bootstrap.sh
       - Makefile
       - scripts/preflight.sh
       - scripts/dependencies.sh
       - tests/preflight.sh
+      - lib/firewall_ready.py
+      - scripts/endpoint-user.sh
+      - tests/endpoint_user.sh
+      - tests/test_caddy_endpoint.py
       - scripts/install.sh
       - tests/install_flow.sh
 permissions:

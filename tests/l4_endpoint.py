@@ -15,18 +15,14 @@ def sockets(port):
 
 
 def check(endpoint):
-    port = 18443
+    port = 8443
     front = 19443
     addr = f"127.0.0.1:{port}"
     password = secrets.token_hex(24)
-    Path("clients.toml").write_text(
-        f'[[client]]\nusername="fixture"\npassword="{password}"\n')
-    Path("vpn.toml").write_text(
-        f'listen_address="{addr}"\ncredentials_file="clients.toml"\n'
-        'allow_private_network_connections=false\n[listen_protocols.http2]\n')
-    Path("hosts.toml").write_text(
-        '[[main_hosts]]\nhostname="vpn.test"\ncert_chain_path="vpn.test.crt"\n'
-        'private_key_path="vpn.test.key"\n')
+    from lib.caddy_endpoint import create
+    create(Path.cwd(), "vpn.test", "fixture", password)
+    Path("certs/cert.pem").write_bytes(Path("vpn.test.crt").read_bytes())
+    Path("certs/key.pem").write_bytes(Path("vpn.test.key").read_bytes())
     config = json.loads(Path("test.json").read_text())
     server = config["apps"]["layer4"]["servers"]["test"]
     server["listen"] = [f"127.0.0.1:{front}"]

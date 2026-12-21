@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import ssl
+import sys
 import subprocess
 import tempfile
 
@@ -125,5 +126,6 @@ if __name__ == "__main__":
         build()
         asyncio.run(asyncio.wait_for(test(), 20))
         if "TT_TEST_ENDPOINT" in os.environ:
+            sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
             from l4_endpoint import check
             check(os.environ["TT_TEST_ENDPOINT"])

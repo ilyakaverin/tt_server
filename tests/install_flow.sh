@@ -14,7 +14,7 @@ echo 'root:x:0:' >/etc/group
 mkdir -p /run/bin /etc/systemd/system /etc/letsencrypt/renewal-hooks/deploy /opt/tt-server/{lib,scripts}
 cp -r Makefile systemd /opt/tt-server/
 cp scripts/{install,lock-path,prepare-storage}.sh /opt/tt-server/scripts/
-cp lib/{__init__,endpoint_config}.py /opt/tt-server/lib/
+cp lib/{__init__,endpoint_config,caddy_endpoint}.py /opt/tt-server/lib/
 cd /opt/tt-server
 
 cat >/run/bin/stub <<'SH'
@@ -100,13 +100,18 @@ trap 'cat /run/events /run/output >&2' ERR
 result=0
 if [[ $CASE == caddy* ]]; then
     if [[ $CASE == caddy-existing ]]; then mkdir /opt/trusttunnel; fi
-    make install-caddy </dev/null >/run/output 2>&1 || result=$?
-    if grep -Ev '^(preflight.sh|dependencies.sh|systemctl (show|is-active)|ss |nft list tables)' /run/events; then exit 1; fi
+    make install-caddy <<<'vpn.example
+fixture
+temporary-test-value' >/run/output 2>&1 || result=$?
+    if grep -Ev '^(preflight.sh|dependencies.sh|endpoint-user.sh --pending-certificate|systemctl (show|is-active)|ss |nft list tables)' /run/events; then exit 1; fi
     if [[ $CASE == caddy ]]; then
         test "$result" = 0
         grep -q '^CADDY STAGED:' /run/output
         test -x /opt/trusttunnel/trusttunnel_endpoint
-        test ! -e /opt/trusttunnel/vpn.toml
+        grep -Fxq 'endpoint-user.sh --pending-certificate' /run/events
+        python3 -c 'from lib.caddy_endpoint import validate; validate()'
+        test ! -e /opt/trusttunnel/certs/key.pem
+        if grep -Fq temporary-test-value /run/output; then exit 1; fi
         test "$(grep -c '^dependencies.sh' /run/events)" = 1
     else
         test "$result" != 0

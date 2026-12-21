@@ -62,11 +62,9 @@ make deps
 check_fresh
 check_ports
 if [[ $mode == caddy ]]; then
-    # The upstream success text suggests a standalone wizard and service.
-    # Neither is appropriate on a host where Caddy owns the public sockets.
-    bash scripts/install-endpoint.sh /opt/trusttunnel >/dev/null
-    test -x /opt/trusttunnel/trusttunnel_endpoint
-    echo 'CADDY STAGED: endpoint files only. VPN is not configured or started.'
+    python3 -m lib.caddy_endpoint
+    sh scripts/endpoint-user.sh --pending-certificate
+    echo 'CADDY STAGED: local endpoint configured. Certificate and activation pending.'
     exit 0
 fi
 read -r -p 'Endpoint hostname (lowercase, use the same name in the wizard): ' domain
