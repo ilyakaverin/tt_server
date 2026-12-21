@@ -2,6 +2,7 @@
 # Called after preflight. Only install into a new absolute directory.
 set -euo pipefail
 umask 077
+umask 077
 dest=${1:?missing destination}
 if [[ "$dest" != /* || -e "$dest" || -L "$dest" ]]; then
     echo "Expected a new absolute installation directory: $dest" >&2
@@ -26,4 +27,5 @@ if [[ $(<actual) != "$(<"$manifest")" ]]; then
     echo 'TrustTunnel SHA-256 mismatch. Installation aborted.' >&2
     exit 1
 fi
-USER=$(id -un) sh ./install.sh -V "$version" -p "$work/$archive" -o "$dest"
+# Do not restore archive build UIDs or group-write bits when unpacking as root.
+TAR_OPTIONS='--no-same-owner --no-same-permissions' USER=$(id -un) sh ./install.sh -V "$version" -p "$work/$archive" -o "$dest"

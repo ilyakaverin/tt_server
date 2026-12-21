@@ -16,6 +16,7 @@ on:
       - tests/endpoint_user.sh
       - tests/test_caddy_endpoint.py
       - scripts/install.sh
+      - scripts/install-endpoint.sh
       - tests/install_flow.sh
 permissions:
   contents: read
@@ -65,6 +66,7 @@ jobs:
       - name: Verify dedicated account on ephemeral runner
         run: |
           sudo bash scripts/install-endpoint.sh /opt/trusttunnel
+          sudo stat -c '%u:%g:%a %n' /opt/trusttunnel /opt/trusttunnel/trusttunnel_endpoint
           sudo python3 -B - <<'PY'
           import secrets
           from lib.caddy_endpoint import ROOT, create
