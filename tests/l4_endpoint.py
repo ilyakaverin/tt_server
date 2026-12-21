@@ -102,6 +102,11 @@ func main() {
             udp.bind(("127.0.0.1", port))
         subprocess.run(["./probe", f"127.0.0.1:{front}"], input=password+"\n",
                        text=True, timeout=20, check=True)
+        from lib.caddy_health import check_tls
+        from lib.endpoint_health import check_local_listener
+        check_local_listener(processes[0].pid)
+        check_tls("vpn.test", Path("vpn.test.crt").read_text(), front, cafile="vpn.test.crt")
+        print("PASS: local listener, verified SNI, certificate and h2")
         # Inspect a live TLS connection. CONNECT _check streams have already closed.
         tls = ssl.create_default_context(cafile="vpn.test.crt")
         tls.set_alpn_protocols(["h2"])

@@ -5,6 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 from lib.nft_guard import check
+from lib.caddy_endpoint import validate
 from lib.endpoint_identity import UNIT, check_identity
 
 CHECK_ERRORS = (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError)
@@ -39,6 +40,10 @@ def main():
     uid = int(subprocess.check_output(["id", "-u", "trusttunnel"]))
     try:
         check_identity(uid)
+        if config["port"] == 8443:
+            validate()
+        elif config["port"] != 443:
+            raise ValueError("unsupported endpoint port")
         check(Path("/var/lib/tt-server/lists"), uid,
               config["interface"], config["addresses"], config["port"])
     except CHECK_ERRORS:

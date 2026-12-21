@@ -31,7 +31,7 @@ restart:
 	@systemctl is-active trusttunnel.service
 
 status:
-	@for unit in trusttunnel.service tt-firewall-watch.timer nginx.service; do printf '%s: ' "$$unit"; systemctl is-active "$$unit" || :; done
+	@python3 -m lib.caddy_health
 	@systemctl list-timers --all tt-firewall-watch.timer --no-pager
 
 logs:

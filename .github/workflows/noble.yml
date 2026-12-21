@@ -3,6 +3,12 @@ on:
   push:
     branches: [feature/caddy-l4-integration]
     paths:
+      - lib/caddy_health.py
+      - lib/endpoint_health.py
+      - lib/doctor.py
+      - lib/firewall_watch.py
+      - tests/test_caddy_health.py
+      - tests/test_endpoint_identity.py
       - lib/caddy_endpoint.py
       - lib/endpoint_config.py
       - .github/workflows/noble.yml

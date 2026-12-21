@@ -3,6 +3,8 @@ on:
   push:
     branches: [feature/caddy-l4-integration]
     paths:
+      - lib/caddy_health.py
+      - lib/endpoint_health.py
       - lib/caddy_endpoint.py
       - lib/endpoint_config.py
       - tests/caddy_l4.py
