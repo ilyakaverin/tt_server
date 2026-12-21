@@ -118,7 +118,9 @@ async def test():
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as work:
-        os.chdir(work)
+        source = Path(work) / "src"
+        source.mkdir()
+        os.chdir(source)
         os.environ.update(HOME=work, XDG_CONFIG_HOME=work, XDG_DATA_HOME=work)
         build()
         asyncio.run(asyncio.wait_for(test(), 20))
