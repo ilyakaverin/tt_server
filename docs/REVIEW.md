@@ -499,3 +499,7 @@ Run 50908155265 sampled closed connections. [Corrected run](https://github.com/i
 ### 2026-12-21 — 1.3 shared listener
 
 After adding the required VPN mode to the fixture, [CI 76bebf9](https://github.com/ilyakaverin/tt_server/actions/runs/50910210476/job/157152679835) confirmed the Linux CLI connected signal, established sockets before and after the relay suite, and four successful HTTPS and WebSocket carrier tests. Loopback and echo backend only. No mobile clients, real Telegram, tunnel egress or live cutover tested.
+
+### 2026-12-21 — 2.1 Ubuntu 24.04 prerequisites
+
+Run 50910945945 failed on user namespace UID mapping. [Job 157155762085](https://github.com/ilyakaverin/tt_server/actions/runs/50911113331/job/157155762085) passed bootstrap, make check, Certbot 2.9.0, ShellCheck, 87 Python tests and all documented local shell tests including ten simulated installs. The workflow scopes the namespace exception to a temporary runner binary. Ubuntu 26.04 and Debian 13 were exercised with stubbed OS metadata only. No live install or firewall changes.
