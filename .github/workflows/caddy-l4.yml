@@ -4,6 +4,9 @@ on:
     branches: [feature/caddy-l4-integration]
     paths:
       - tests/caddy_l4.py
+      - tests/l4_endpoint.py
+      - scripts/install-endpoint.sh
+      - config/trusttunnel.sha256
       - .github/workflows/caddy-l4.yml
 permissions:
   contents: read
@@ -19,7 +22,10 @@ jobs:
         with:
           go-version: '1.26.5'
           cache: false
+      - name: Verify and unpack official endpoint
+        run: bash scripts/install-endpoint.sh "$RUNNER_TEMP/endpoint"
       - name: Test TLS passthrough and SNI routing
         env:
           GOTOOLCHAIN: local
+          TT_TEST_ENDPOINT: ${{ runner.temp }}/endpoint/trusttunnel_endpoint
         run: python3 -B tests/caddy_l4.py

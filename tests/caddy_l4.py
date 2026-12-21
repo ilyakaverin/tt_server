@@ -124,3 +124,6 @@ if __name__ == "__main__":
         os.environ.update(HOME=work, XDG_CONFIG_HOME=work, XDG_DATA_HOME=work)
         build()
         asyncio.run(asyncio.wait_for(test(), 20))
+        if "TT_TEST_ENDPOINT" in os.environ:
+            from l4_endpoint import check
+            check(os.environ["TT_TEST_ENDPOINT"])
