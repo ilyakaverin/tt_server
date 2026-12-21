@@ -2,7 +2,6 @@
 # Called after preflight. Only install into a new absolute directory.
 set -euo pipefail
 umask 077
-umask 077
 dest=${1:?missing destination}
 if [[ "$dest" != /* || -e "$dest" || -L "$dest" ]]; then
     echo "Expected a new absolute installation directory: $dest" >&2
@@ -27,5 +26,17 @@ if [[ $(<actual) != "$(<"$manifest")" ]]; then
     echo 'TrustTunnel SHA-256 mismatch. Installation aborted.' >&2
     exit 1
 fi
-# Do not restore archive build UIDs or group-write bits when unpacking as root.
-TAR_OPTIONS='--no-same-owner --no-same-permissions' USER=$(id -un) sh ./install.sh -V "$version" -p "$work/$archive" -o "$dest"
+# A default ACL on the destination parent can override umask. Keep the
+# unpacked tree private until its mode is set, then publish without replacing.
+stage=$(mktemp -d "$(dirname "$dest")/.tt-unpack.XXXXXXXXXX")
+trap 'rm -rf -- "$work" "$stage"' EXIT
+TAR_OPTIONS='--no-same-owner --no-same-permissions' USER=$(id -un) \
+    sh ./install.sh -V "$version" -p "$work/$archive" -o "$stage/endpoint" >/dev/null
+test -d "$stage/endpoint" && test ! -L "$stage/endpoint" || exit 1
+chmod 0700 "$stage/endpoint"
+mv -Tn -- "$stage/endpoint" "$dest"
+if [[ -e "$stage/endpoint" ]]; then
+    echo "Destination appeared during installation" >&2
+    exit 1
+fi
+printf 'Verified endpoint unpacked into %s\n' "$dest"
