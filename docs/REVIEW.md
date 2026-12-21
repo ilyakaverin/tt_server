@@ -479,3 +479,9 @@ The P0 code defects C1 and C2 and every P1 item are fixed in code. Release remai
 ## 2026-12-21 — Caddy L4 baseline (0.1–0.4)
 
 Read-only host checks with systemctl, ss, free, df, vmstat, nft and certificate metadata. See [progress](PROGRESS.md) for measurements and unresolved renewal and recovery checks. Existing relay and proxy services were active. The proxy uses a wildcard listener protected by an input drop outside loopback. Preserve that rule. No service changes, external probes, recovery drills or VPN tests.
+
+### 2026-12-21 — baseline follow-up
+
+Host journal confirms automatic TLS management, issuance and ACME renewal information retrieval. Renewal itself remains untested. The relay installer replaces Caddy with a stock binary. SSH and all three services active. Owner confirms independent console access. No load or recovery tests.
+
+Candidate for 1.1 based on module metadata only — [caddy-l4 v0.1.2](https://proxy.golang.org/github.com/mholt/caddy-l4/@v/v0.1.2.mod) declares Caddy v2.11.4. No build or SNI tests yet.
