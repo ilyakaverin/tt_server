@@ -495,3 +495,7 @@ Initial run 50907146767 failed before build because GOPATH was under the module 
 ### 2026-12-21 — 1.2 pinned endpoint behind Caddy
 
 Run 50908155265 sampled closed connections. [Corrected run](https://github.com/ilyakaverin/tt_server/actions/runs/50908654878/job/157147336263) passed HTTP/2 CONNECT _check (200 valid, 407 wrong or missing credentials) with only HTTP/2 enabled and the IPv4 UDP port free. The established TCP peer is Caddy. Source IP bans on the endpoint would affect all proxied users. Keep authorization mandatory even on loopback and enforce any per-source policy before proxying. No actual tunneled egress or live services tested.
+
+### 2026-12-21 — 1.3 shared listener
+
+After adding the required VPN mode to the fixture, [CI 76bebf9](https://github.com/ilyakaverin/tt_server/actions/runs/50910210476/job/157152679835) confirmed the Linux CLI connected signal, established sockets before and after the relay suite, and four successful HTTPS and WebSocket carrier tests. Loopback and echo backend only. No mobile clients, real Telegram, tunnel egress or live cutover tested.
