@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import subprocess
 import time
+import tempfile
 
 
 def relay_test(front):
@@ -42,7 +43,12 @@ def relay_test(front):
 
 
 def connected(proc, front):
-    owned = {os.readlink(fd) for fd in Path(f"/proc/{proc.pid}/fd").iterdir()}
+    owned = set()
+    for fd in Path(f"/proc/{proc.pid}/fd").iterdir():
+        try:
+            owned.add(os.readlink(fd))
+        except FileNotFoundError:
+            continue
     return any(row[2] == f"0100007F:{front:04X}" and row[3] == "01"
                and f"socket:[{row[9]}]" in owned
                for row in map(str.split, Path("/proc/net/tcp").read_text().splitlines()[1:]))
@@ -51,17 +57,24 @@ def connected(proc, front):
 def check(front, password):
     cert = json.dumps(Path("vpn.test.crt").read_text())
     Path("client.toml").write_text(
+        'vpn_mode="general"\nloglevel="info"\n'
         f'[endpoint]\nhostname="vpn.test"\naddresses=["127.0.0.1:{front}"]\n'
         f'username="fixture"\npassword="{password}"\ncertificate={cert}\n'
         'skip_verification=false\nupstream_protocol="http2"\nhas_ipv6=false\n'
         '[listener.socks]\naddress="127.0.0.1:11080"\n')
-    with subprocess.Popen([os.environ["TT_TEST_CLIENT"], "-c", "client.toml"],
-                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as client:
+    with tempfile.TemporaryFile() as log, subprocess.Popen(
+            [os.environ["TT_TEST_CLIENT"], "-c", "client.toml"],
+            stdout=log, stderr=subprocess.STDOUT) as client:
         try:
             for _ in range(150):
+                output = os.pread(log.fileno(), 131072, 0)
                 if client.poll() is not None:
+                    for marker in (b"Unexpected", b"certificate", b"listener", b"Failed to parse",
+                                   b"Permission denied", b"Connection refused", b"handshake"):
+                        if marker in output:
+                            print("client diagnostic category:", marker.decode())
                     raise RuntimeError(f"official client exited {client.returncode}")
-                if connected(client, front):
+                if b"Successfully connected to endpoint" in output and connected(client, front):
                     break
                 time.sleep(.1)
             else:
