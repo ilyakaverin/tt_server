@@ -475,3 +475,7 @@ The P0 code defects C1 and C2 and every P1 item are fixed in code. Release remai
 - Reproduced SC1073/SC1072. Replaced the dynamic test operator with explicit directory and regular-file tests. Added negative tests for both wrong types. Ownership, modes and symlink rejection are unchanged. Documented optional lint and scoped SC2016 to the runuser command because the inner shell expands $f.
 - Passed locally: ShellCheck 0.11.0 (`shellcheck -x bootstrap.sh scripts/*.sh tests/*.sh`), `python3 -B -m unittest discover -s tests` (87 tests), preflight, install_endpoint, install_flow (10 cases), `unshare -Ur bash tests/endpoint_user.sh`, runtime_locks under unshare -Ur, nftables_ordering and git diff --check.
 - No unit changes, separate systemd-analyze verify, privileged network checks, VM tests or server operations. Phase 2 pending owner approval.
+
+## 2026-12-21 — Caddy L4 baseline (0.1–0.4)
+
+Read-only host checks with systemctl, ss, free, df, vmstat, nft and certificate metadata. See [progress](PROGRESS.md) for measurements and unresolved renewal and recovery checks. Existing relay and proxy services were active. The proxy uses a wildcard listener protected by an input drop outside loopback. Preserve that rule. No service changes, external probes, recovery drills or VPN tests.
