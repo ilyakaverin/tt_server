@@ -10,10 +10,16 @@ Minimal TrustTunnel endpoint management and server-side destination-IP filtering
 
 - Ubuntu 24.04 LTS, Ubuntu 26.04 LTS or Debian 13, x86_64, systemd and root access.
 - Public IPv4, a single default IPv4 interface, a domain pointing to the server, working DNS and outbound HTTPS.
-- TCP 80 reachable for ACME HTTP-01; TCP/UDP 443 available for the endpoint.
+- Standalone mode requires TCP 80 reachable for ACME HTTP-01; TCP/UDP 443 available for the endpoint.
 - Configure host/provider firewall separately and preserve SSH access. The project does not configure a general host firewall.
 
 If cloud-init is installed, preflight waits for completion. Exit code 2 produces a warning and lets installation and diagnostics continue. Review recoverable errors with `cloud-init status --long`. Other nonzero codes fail preflight.
+
+## Experimental Caddy staging
+
+On a disposable host with the checkout at /opt/tt-server, root can run `make install-caddy` to install missing packages and unpack the verified endpoint only. Use this target directly with make, ss and nft already available. Running bootstrap first would install packages before checking for conflicts.
+
+The active caddy.service main process must own TCP 80 and 443 exclusively. TCP 8443 and 8444 must be free. UDP 443 is unused by this mode. Checks run before and after package installation and do not reserve ports. The target leaves Caddy configuration alone and does not invoke the wizard, issue certificates, change firewall rules or start the VPN. Package scripts can have their own side effects. **CADDY STAGED is not a working VPN.** Do not follow up with standalone installation. See [recovery](docs/INSTALL_RECOVERY.md).
 
 ## Experimental installation
 

@@ -503,3 +503,7 @@ After adding the required VPN mode to the fixture, [CI 76bebf9](https://github.c
 ### 2026-12-21 — 2.1 Ubuntu 24.04 prerequisites
 
 Run 50910945945 failed on user namespace UID mapping. [Job 157155762085](https://github.com/ilyakaverin/tt_server/actions/runs/50911113331/job/157155762085) passed bootstrap, make check, Certbot 2.9.0, ShellCheck, 87 Python tests and all documented local shell tests including ten simulated installs. The workflow scopes the namespace exception to a temporary runner binary. Ubuntu 26.04 and Debian 13 were exercised with stubbed OS metadata only. No live install or firewall changes.
+
+### 2026-12-21 — 2.2 staged Caddy installation
+
+[Ubuntu job 157161473194](https://github.com/ilyakaverin/tt_server/actions/runs/50912785078/job/157161473194) passed ShellCheck, 87 Python tests, 10 standalone and 10 Caddy simulated installation cases, permissions, locks and ordering. Local syntax, make dry run and read-only comparison of systemd MainPID against TCP listeners passed. No endpoint staging, package changes or service operations on the VPS. Local endpoint configuration and activation remain pending.

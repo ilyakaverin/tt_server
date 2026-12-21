@@ -106,3 +106,5 @@ In CI, TT_TEST_ENDPOINT points at the verified temporary 1.3.1 executable. This 
 The coexistence workflow checks the pinned Linux CLI archive digest and runs the upstream relay carrier suite against an echo backend. A temporary Go overlay points the relay fixture through the shared L4 listener. The client uses SOCKS mode with a temporary certificate and credentials.
 
 The Ubuntu 24.04 prerequisites workflow runs bootstrap only on a disposable GitHub runner. Where AppArmor restricts unprivileged user namespaces, the workflow grants userns to its temporary copy of unshare only and removes the profile on exit. This is a test prerequisite, not part of server installation.
+
+The ten Caddy install-flow cases use stubbed socket and systemd output. They cover staging, ownership conflicts, missing listeners, inactive service, a port race during package installation, existing state and socket inspection failure. Only the standalone scenarios reach the simulated wizard and service lifecycle.
