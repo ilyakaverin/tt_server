@@ -1,0 +1,41 @@
+name: Ubuntu 24.04 prerequisites
+on:
+  push:
+    branches: [feature/caddy-l4-integration]
+    paths:
+      - .github/workflows/noble.yml
+      - bootstrap.sh
+      - Makefile
+      - scripts/preflight.sh
+      - scripts/dependencies.sh
+      - tests/preflight.sh
+permissions:
+  contents: read
+jobs:
+  prerequisites:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check distribution allowlist and cloud-init handling
+        run: bash tests/preflight.sh
+      - name: Bootstrap dependencies on disposable runner
+        run: |
+          sudo sh bootstrap.sh
+          sudo make check
+          certbot --version
+          nft --version
+          python3 --version
+      - name: Run local checks
+        run: |
+          shellcheck -x bootstrap.sh scripts/*.sh tests/*.sh
+          python3 -B -m unittest discover -s tests
+          bash tests/install_endpoint.sh
+          bash tests/nftables_ordering.sh
+      - name: Test isolated installation and permissions
+        run: |
+          bash tests/install_flow.sh
+          unshare -Ur bash tests/endpoint_user.sh
+          unshare -Ur bash tests/runtime_locks.sh

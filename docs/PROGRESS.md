@@ -87,3 +87,7 @@ systemctl подтвердил запуск под отдельным польз
 ### 2026-12-21 · 1.3 · Linux и Telegram-реле
 
 [CI 76bebf9](https://github.com/ilyakaverin/tt_server/actions/runs/50910210476/job/157152679835) прошёл. Linux CLI 1.3.0 сообщил об успешном подключении, сокет проверен до и после тестов. Реле прошло HTTPS, HTTPS lanes, WebSocket и WebSocket lanes через общий порт L4 с эхо-сервером. Мобильные клиенты, настоящий MTProxy, внешний выход VPN и публичный 443 не проверяли. Обновлены план, журнал, REVIEW и tests/README. Далее — 2.1.
+
+### 2026-12-21 · 2.1 · допуск Ubuntu 24.04
+
+На VPS по dpkg-query имеются 13 из 14 пакетов, для отсутствующего Certbot apt-cache показывает 2.9.0-1. Пакеты хоста не менялись. В scripts/preflight.sh добавлена точная пара ubuntu:24.04, расширены tests/preflight.sh, README, AGENTS и руководство тестов. Подготовлен отдельный workflow noble.yml для bootstrap и проверок на временном runner. Далее — сверить CI.

@@ -30,7 +30,7 @@ check_status() {
     fi
 }
 
-for os in 'debian 13' 'ubuntu 26.04'; do
+for os in 'debian 13' 'ubuntu 24.04' 'ubuntu 26.04'; do
     printf 'ID=%s\nVERSION_ID=%s\n' "${os% *}" "${os#* }" >"$work/os-release"
     check_status absent 0 ''
     cat >"$work/bin/cloud-init" <<'STUB'
@@ -45,4 +45,10 @@ STUB
     check_status 127 1 'exit 127)'
     rm "$work/bin/cloud-init"
     echo "$os preflight checks passed"
+done
+
+for os in 'ubuntu 22.04' 'ubuntu 24.10' 'debian 12' 'other 24.04'; do
+    printf 'ID=%s\nVERSION_ID=%s\n' "${os% *}" "${os#* }" >"$work/os-release"
+    check_status absent 1 'Unsupported distribution'
+    echo "$os rejected as expected"
 done

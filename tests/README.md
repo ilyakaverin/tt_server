@@ -26,7 +26,7 @@ bash tests/nftables_ordering.sh
 
 These checks use stubs or temporary units. The ordering test inspects dependencies without restarting services.
 
-The install flow test requires unprivileged user, mount and network namespaces. It runs the checkout’s Makefile and scripts/install.sh against temporary filesystems, with simulated package management, network checks, wizard, feeds, firewall, Certbot, systemd and doctor. It checks startup order, retries, refusal to overwrite an installation and cleanup requests on failure. It cannot establish that the real services start or stop on either target OS.
+The install flow test requires unprivileged user, mount and network namespaces. It runs the checkout’s Makefile and scripts/install.sh against temporary filesystems, with simulated package management, network checks, wizard, feeds, firewall, Certbot, systemd and doctor. It checks startup order, retries, refusal to overwrite an installation and cleanup requests on failure. It cannot establish that the real services start or stop on any target OS.
 
 ShellCheck is an optional development check. Installation and runtime do not require it.
 

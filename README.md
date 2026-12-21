@@ -8,7 +8,7 @@ Minimal TrustTunnel endpoint management and server-side destination-IP filtering
 
 ## Requirements
 
-- Ubuntu 26.04 LTS or Debian 13, x86_64, systemd and root access.
+- Ubuntu 24.04 LTS, Ubuntu 26.04 LTS or Debian 13, x86_64, systemd and root access.
 - Public IPv4, a single default IPv4 interface, a domain pointing to the server, working DNS and outbound HTTPS.
 - TCP 80 reachable for ACME HTTP-01; TCP/UDP 443 available for the endpoint.
 - Configure host/provider firewall separately and preserve SSH access. The project does not configure a general host firewall.
