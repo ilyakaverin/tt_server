@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import secrets
 import socket
+import ssl
 import subprocess
 import time
 
@@ -100,9 +101,15 @@ func main() {
             udp.bind(("127.0.0.1", port))
         subprocess.run(["./probe", f"127.0.0.1:{front}"], input=password+"\n",
                        text=True, timeout=20, check=True)
-        peers = {row[2].split(":")[0] for row in sockets(port) if row[3] != "0A"}
-        if peers != {"0100007F"}:
-            raise RuntimeError("expected only Caddy as endpoint peer")
+        # Inspect a live TLS connection. CONNECT _check streams have already closed.
+        tls = ssl.create_default_context(cafile="vpn.test.crt")
+        tls.set_alpn_protocols(["h2"])
+        with socket.create_connection(("127.0.0.1", front), timeout=5,
+                                      source_address=("127.0.0.2", 0)) as raw:
+            with tls.wrap_socket(raw, server_hostname="vpn.test") as conn:
+                peers = {row[2].split(":")[0] for row in sockets(port) if row[3] == "01"}
+                if conn.selected_alpn_protocol() != "h2" or peers != {"0100007F"}:
+                    raise RuntimeError(f"unexpected established peers: {peers}")
         print("PASS: HTTP/2 auth, UDP port free, endpoint peer is Caddy")
     finally:
         for proc in reversed(processes):
