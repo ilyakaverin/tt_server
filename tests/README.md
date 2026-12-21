@@ -96,3 +96,7 @@ python3 -B -m tests.runtime_hardening --seconds 60 --feeds
 The check compares the installed unit with the checkout, runs doctor, checks for a separate mount namespace and reads NoNewPrivs, seccomp mode and capability masks from the main process. It rejects a changed invocation or changed limits. The per-second descriptor counts can miss short spikes. Record the observed range and soft and hard limits with the OS version, load and client protocols. The test generates no client load and sets no pass threshold for capacity.
 
 The optional feed check creates a private candidate under /var/cache/tt-server and removes it without staging, switching snapshots or applying rules. A worker failure fails the check. These observations cannot prove every sandbox directive is enforced. Verify successful startup and real TCP and UDP client traffic separately.
+
+### Optional isolated Caddy L4 check (1.1)
+
+On a disposable Linux runner outside production with Go 1.26.5, Python 3.11+, OpenSSL 3 and module download access, run `python3 -B tests/caddy_l4.py`. It builds a temporary Caddy with L4 and uses ephemeral loopback ports and synthetic TLS certificates. No root privileges required. Tests SNI routing and ALPN only, with no TrustTunnel or Telegram traffic.

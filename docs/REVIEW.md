@@ -485,3 +485,5 @@ Read-only host checks with systemctl, ss, free, df, vmstat, nft and certificate 
 Host journal confirms automatic TLS management, issuance and ACME renewal information retrieval. Renewal itself remains untested. The relay installer replaces Caddy with a stock binary. SSH and all three services active. Owner confirms independent console access. No load or recovery tests.
 
 Candidate for 1.1 based on module metadata only — [caddy-l4 v0.1.2](https://proxy.golang.org/github.com/mholt/caddy-l4/@v/v0.1.2.mod) declares Caddy v2.11.4. No build or SNI tests yet.
+
+1.1 harness preflight only. Python import and direct loopback TLS connections to both synthetic backends passed with Caddy launch stubbed. Build, routing and negative SNI tests pending.
