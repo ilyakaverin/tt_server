@@ -507,3 +507,7 @@ Run 50910945945 failed on user namespace UID mapping. [Job 157155762085](https:/
 ### 2026-12-21 — 2.2 staged Caddy installation
 
 [Ubuntu job 157161473194](https://github.com/ilyakaverin/tt_server/actions/runs/50912785078/job/157161473194) passed ShellCheck, 87 Python tests, 10 standalone and 10 Caddy simulated installation cases, permissions, locks and ordering. Local syntax, make dry run and read-only comparison of systemd MainPID against TCP listeners passed. No endpoint staging, package changes or service operations on the VPS. Local endpoint configuration and activation remain pending.
+
+### 2026-12-21 — 2.3 loopback staging
+
+Initial failures exposed a merged prompt/status line and an unpacked directory with mode 0777. At 36dac11 the [Ubuntu job](https://github.com/ilyakaverin/tt_server/actions/runs/50916601633/job/157174515898) confirmed mode 0700 before account setup, real non-root read-only access, 93 Python tests and shell checks. The [L4 job](https://github.com/ilyakaverin/tt_server/actions/runs/50916601421/job/157174515477) passed with generated settings and synthetic certificates. Account access and client traffic were separate tests. No production service or filter activation.

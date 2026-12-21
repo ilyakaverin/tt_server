@@ -17,7 +17,9 @@ If cloud-init is installed, preflight waits for completion. Exit code 2 produces
 
 ## Experimental Caddy staging
 
-On a disposable host with the checkout at /opt/tt-server, root can run `make install-caddy` to install missing packages and unpack the verified endpoint only. Use this target directly with make, ss and nft already available. Running bootstrap first would install packages before checking for conflicts.
+On a disposable host with the checkout at /opt/tt-server, root can run `make install-caddy` to install missing packages, unpack the verified endpoint and prepare a local HTTP/2 configuration. Use this target directly with make, ss and nft already available. Running bootstrap first would install packages before checking for conflicts.
+
+Enter a dedicated VPN hostname resolving to this host, a username without a colon and a nonblank password. The terminal prompts twice with echo disabled. For automation, supply three lines through protected stdin. Do not put credentials in command arguments or logs. Staging creates a non-login trusttunnel account if missing, configures 127.0.0.1:8443 with HTTP/2 only, and leaves certs empty pending certificate deployment.
 
 The active caddy.service main process must own TCP 80 and 443 exclusively. TCP 8443 and 8444 must be free. UDP 443 is unused by this mode. Checks run before and after package installation and do not reserve ports. The target leaves Caddy configuration alone and does not invoke the wizard, issue certificates, change firewall rules or start the VPN. Package scripts can have their own side effects. **CADDY STAGED is not a working VPN.** Do not follow up with standalone installation. See [recovery](docs/INSTALL_RECOVERY.md).
 

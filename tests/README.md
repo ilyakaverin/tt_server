@@ -108,3 +108,5 @@ The coexistence workflow checks the pinned Linux CLI archive digest and runs the
 The Ubuntu 24.04 prerequisites workflow runs bootstrap only on a disposable GitHub runner. Where AppArmor restricts unprivileged user namespaces, the workflow grants userns to its temporary copy of unshare only and removes the profile on exit. This is a test prerequisite, not part of server installation.
 
 The ten Caddy install-flow cases use stubbed socket and systemd output. They cover staging, ownership conflicts, missing listeners, inactive service, a port race during package installation, existing state and socket inspection failure. Only the standalone scenarios reach the simulated wizard and service lifecycle.
+
+The Ubuntu job also installs the pinned binary on its disposable runner and checks that the dedicated account can read but cannot edit the staged profile. The L4 job uses the same profile generator, then supplies temporary test certificates. Neither step deploys the systemd unit or tests the production firewall.

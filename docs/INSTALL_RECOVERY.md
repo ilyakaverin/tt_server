@@ -35,3 +35,5 @@ Work as root. Skip missing objects. Stop if a command fails unexpectedly or a fi
 ## Caddy staging
 
 The standalone reset above does not apply to Caddy staging. A failure during package installation can leave installed dependencies. Check dpkg --audit and the package history. A failure during unpacking can leave /opt/trusttunnel. Repeated staging intentionally refuses that path. Only quarantine that directory if it is known to belong to this staging attempt and no endpoint service or process uses it. Leave Caddy, SSH, the relay, shared packages and firewall untouched. The project lock cannot exclude external socket or filesystem changes, so recheck ownership and ports before future activation.
+
+Caddy staging can leave a private .tt-unpack.* directory after interruption, a partially populated endpoint directory containing credentials, and the dedicated account. Inspect ownership privately and preserve these files when diagnosing failure. Do not remove shared accounts or start the endpoint without certificates and the filter. A completed staging step intentionally leaves certs empty.
