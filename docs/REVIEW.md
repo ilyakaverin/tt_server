@@ -487,3 +487,7 @@ Host journal confirms automatic TLS management, issuance and ACME renewal inform
 Candidate for 1.1 based on module metadata only — [caddy-l4 v0.1.2](https://proxy.golang.org/github.com/mholt/caddy-l4/@v/v0.1.2.mod) declares Caddy v2.11.4. No build or SNI tests yet.
 
 1.1 harness preflight only. Python import and direct loopback TLS connections to both synthetic backends passed with Caddy launch stubbed. Build, routing and negative SNI tests pending.
+
+### 2026-12-21 — 1.1 isolated SNI check
+
+Initial run 50907146767 failed before build because GOPATH was under the module root. After separating the source directory, [job 157142787324](https://github.com/ilyakaverin/tt_server/actions/runs/50907327608/job/157142787324) passed on c19fa1f. Verified module checks, TLS passthrough to two synthetic backends, h2 negotiation and rejection of missing and unknown SNI. No HTTP/2 application, VPN or Telegram traffic tested.
