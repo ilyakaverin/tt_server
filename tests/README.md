@@ -100,3 +100,5 @@ The optional feed check creates a private candidate under /var/cache/tt-server a
 ### Optional isolated Caddy L4 check (1.1)
 
 On a disposable Linux runner outside production with Go 1.26.5, Python 3.11+, OpenSSL 3 and module download access, run `python3 -B tests/caddy_l4.py`. It builds a temporary Caddy with L4 and uses ephemeral loopback ports and synthetic TLS certificates. No root privileges required. Tests SNI routing and ALPN only, with no TrustTunnel or Telegram traffic.
+
+In CI, TT_TEST_ENDPOINT points at the verified temporary 1.3.1 executable. This also runs tests/l4_endpoint.py using a temporary Go standard library HTTP/2 probe, random credentials and Linux loopback sockets. It checks CONNECT _check authentication and the endpoint TCP peer while TLS is open. No external destination is contacted by the probe.
