@@ -519,3 +519,7 @@ At 25fd997 the [Ubuntu job](https://github.com/ilyakaverin/tt_server/actions/run
 ### 2026-12-21 — 2.5 local health reporting
 
 At c191c1c, [Ubuntu](https://github.com/ilyakaverin/tt_server/actions/runs/50919410787/job/157184058237) passed 100 Python tests and the shell and namespace checks. [L4](https://github.com/ilyakaverin/tt_server/actions/runs/50919410839/job/157184058294) verified the local endpoint listener, certificate, SNI and h2 through the temporary frontend with a test trust root. No public 443, Certbot renewal or live systemd failure action was tested.
+
+### 2026-12-22 — 2.6 documentation review
+
+Checked local Markdown links and section anchors across nine documents, Bash syntax in the [staging guide](INSTALL_CADDY.md), and Make dry runs for install-caddy, status and doctor. [ADR 0002](adr/0002-caddy-l4.md) records the design and remaining integration gaps. Documentation only. No installation, certificate issuance, service changes or additional runtime tests.

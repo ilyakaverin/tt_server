@@ -1,5 +1,7 @@
 # Recovering a failed fresh installation
 
+For `make install-caddy`, go directly to [Caddy staging](#caddy-staging). The standalone reset can disrupt unrelated services on a shared host.
+
 Use this procedure only on the dedicated host where a fresh install failed. If the installer refused an existing service, directory or firewall table, establish ownership before changing anything. Never use cleanup to upgrade a working server. Keep an independent SSH session and provider console available.
 
 ## Decide whether to retry
@@ -39,3 +41,5 @@ The standalone reset above does not apply to Caddy staging. A failure during pac
 Caddy staging can leave a private .tt-unpack.* directory after interruption, a partially populated endpoint directory containing credentials, and the dedicated account. Inspect ownership privately and preserve these files when diagnosing failure. Do not remove shared accounts or start the endpoint without certificates and the filter. A completed staging step intentionally leaves certs empty.
 
 Caddy staging also creates the storage directories and firewall.json. This file alone does not mean the filter is active. Preserve unrelated tables and lists. Before a fresh retry, quarantine only files known to be from the interrupted staging attempt, including its firewall.json.
+
+After [Caddy staging](INSTALL_CADDY.md), verify the original Caddy service and relay independently. The target never replaces the Caddy binary or its configuration. If either changed, investigate separately before retrying. Do not run the relay installer as a rollback procedure. It can replace an L4-enabled binary with stock Caddy. A later live cutover requires a separate, tested rollback procedure.

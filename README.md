@@ -17,13 +17,9 @@ If cloud-init is installed, preflight waits for completion. Exit code 2 produces
 
 ## Experimental Caddy staging
 
-On a disposable host with the checkout at /opt/tt-server, root can run `make install-caddy` to install missing packages, unpack the verified endpoint and prepare a local HTTP/2 configuration. Use this target directly with make, ss and nft already available. Running bootstrap first would install packages before checking for conflicts.
+For an existing Caddy deployment, follow the [staging guide](docs/INSTALL_CADDY.md) on a disposable host. `make install-caddy` prepares a local HTTP/2 endpoint and the service account. It leaves Caddy configuration, live filtering and VPN activation to later steps. See [ADR 0002](docs/adr/0002-caddy-l4.md) and [Caddy recovery](docs/INSTALL_RECOVERY.md#caddy-staging).
 
-Enter a dedicated VPN hostname resolving to this host, a username without a colon and a nonblank password. The terminal prompts twice with echo disabled. For automation, supply three lines through protected stdin. Do not put credentials in command arguments or logs. Staging creates a non-login trusttunnel account if missing, configures 127.0.0.1:8443 with HTTP/2 only, and leaves certs empty pending certificate deployment.
-
-The active caddy.service main process must own TCP 80 and 443 exclusively. TCP 8443 and 8444 must be free. UDP 443 is unused by this mode. Checks run before and after package installation and do not reserve ports. The target stages firewall.json for port 8443 and leaves Caddy configuration alone and does not invoke the wizard, issue certificates, change firewall rules or start the VPN. Package scripts can have their own side effects. **CADDY STAGED is not a working VPN.** Do not follow up with standalone installation. See [recovery](docs/INSTALL_RECOVERY.md).
-
-## Experimental installation
+## Experimental standalone installation
 
 On a fresh disposable VPS with Git installed, as root:
 
@@ -78,7 +74,9 @@ All service stops, including watchdog stops and certificate restarts, allow ten 
 
 ## Host firewall maintenance
 
-Keep connection tracking enabled in both directions for TCP and UDP port 443. Do not apply `notrack` to endpoint traffic. Preserve the conntrack mark bit `0x40000000`. A client in a blocked range can lose a delayed QUIC reply after a long idle period. See [UDP tracking limitations](docs/SECURITY.md#udp-tracking-and-idle-clients).
+For Caddy, keep loopback connection tracking enabled and retain the existing relay firewall. See the [local filter](docs/ARCHITECTURE.md#local-caddy-filter).
+
+For standalone mode, keep connection tracking enabled in both directions for TCP and UDP port 443. Do not apply `notrack` to endpoint traffic. Preserve the conntrack mark bit `0x40000000`. A client in a blocked range can lose a delayed QUIC reply after a long idle period. See [UDP tracking limitations](docs/SECURITY.md#udp-tracking-and-idle-clients).
 
 The project unit uses `PartOf=nftables.service` and `After=nftables.service`. A systemd stop of nftables also stops the endpoint first. A restart of nftables schedules a restart of a running endpoint, whose startup gate restores and checks the filter before launching TrustTunnel. Starting TrustTunnel does not pull in nftables.service. After a separate stop and start of nftables, start TrustTunnel explicitly and run `make doctor`.
 
@@ -99,6 +97,7 @@ Run from /opt/tt-server as root.
 
 | Command | Purpose |
 | --- | --- |
+| make install-caddy | Prepare a local endpoint on a disposable Caddy host only |
 | make help | Available commands |
 | make check | Environment and tools |
 | make version | Project version (0.1.0-alpha) |
@@ -112,6 +111,10 @@ Run from /opt/tt-server as root.
 | make backup | Private local configuration archive |
 
 Client configuration links can be generated with the official endpoint CLI from /opt/trusttunnel: `./trusttunnel_endpoint vpn.toml hosts.toml -c USER -a HOSTNAME`. Treat generated links as credentials.
+
+### Caddy diagnostics
+
+Run `make status` as root for the local service summary and `make doctor` for checks that return a failure code. In Caddy mode both inspect TCP 127.0.0.1:8443 and probe 127.0.0.1:443 using the configured VPN hostname as SNI. They require Caddy ownership of TCP 443, a system-trusted certificate matching the hostname and deployed leaf, and h2 negotiation. Configure Caddy to accept local connections too. Until activation these checks can report missing services and certificates. Confirm public reachability and tunneled traffic separately with an off-host client.
 
 ## List refresh diagnostics
 
@@ -154,10 +157,6 @@ Certificate age is checked only when a new pair is deployed. An unchanged reconc
 
 ## Limitations and backlog
 
-IP filtering is not complete domain/service filtering and does not provide direct-routing fallback. Shared CDN addresses may cause overblocking or missed destinations. The watchdog is reactive, not an instantaneous fail-closed mechanism. Clean installation on both target systems, broader protocol testing, base host firewall, stronger runtime isolation, automatic core upgrade, automated restore and renewal/update failure testing remain pending.
+IP filtering is not complete domain/service filtering and does not provide direct-routing fallback. Shared CDN addresses may cause overblocking or missed destinations. The watchdog is reactive, not an instantaneous fail-closed mechanism. Clean installation across supported releases, broader protocol testing, base host firewall, stronger runtime isolation, automatic core upgrade, automated restore and renewal/update failure testing remain pending.
 
 See [architecture](docs/ARCHITECTURE.md), [security](docs/SECURITY.md) and [review journal](docs/REVIEW.md).
-
-### Caddy diagnostics
-
-Run `make status` as root for the local service summary and `make doctor` for checks that return a failure code. In Caddy mode both inspect TCP 127.0.0.1:8443 and probe 127.0.0.1:443 using the configured VPN hostname as SNI. They require Caddy ownership of TCP 443, a system-trusted certificate matching the hostname and deployed leaf, and h2 negotiation. Configure Caddy to accept local connections too. Until activation these checks can report missing services and certificates. Confirm public reachability and tunneled traffic separately with an off-host client.

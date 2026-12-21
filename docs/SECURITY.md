@@ -27,7 +27,7 @@ These project limits allow headroom above the observed feeds and reject unusuall
 
 ## UDP tracking and idle clients
 
-The input chain sets a conntrack mark on packets arriving at the configured address and port. The output chain accepts a service UID reply only when conntrack identifies the reply direction and that mark is present. Avoid host firewall `notrack` rules on either direction of TCP or UDP 443 and avoid collisions with mark bit 0x40000000. The project guard verifies its own table only.
+In standalone mode the input chain sets a conntrack mark on packets arriving at the configured address and port. The output chain accepts a service UID reply only when conntrack identifies the reply direction and that mark is present. Avoid host firewall `notrack` rules on either direction of TCP or UDP 443 and avoid collisions with mark bit 0x40000000. The project guard verifies its own table only.
 
 After UDP state expires, the first server datagram can create a new unmarked flow. If the client address belongs to a blocked prefix, the normal egress rule drops that datagram. A new client connection can restore connectivity. Read the host's nf_conntrack_udp_timeout and nf_conntrack_udp_timeout_stream under /proc/sys/net/netfilter. Measure time between actual packets, since keepalives can refresh the entry even while an application request is waiting.
 
@@ -39,7 +39,7 @@ The pinned endpoint sets QUIC max idle timeout from client_listener_timeout_secs
 
 The UID filter must see the final destination. An upstream SOCKS5 proxy can move the destination connection to another process, so installation and doctor reject it. Private network access for tunneled clients must remain disabled. The operator-configured reverse proxy origin is separate. Recheck defaults against the [pinned settings implementation](https://github.com/TrustTunnel/TrustTunnel/blob/113cdc89559b9d2698e1477b3d0af89e95c0b7cf/lib/src/settings.rs) when changing the endpoint pin.
 
-An address change can prevent ingress marking for new local addresses and break replies to clients in blocked ranges. The periodic watchdog compares the live table with the saved configuration. Only doctor compares that configuration with the current default interface and checks the forwarding options. These checks do not prove which configuration a running process loaded.
+In standalone mode an address change can prevent ingress marking for new local addresses and break replies to clients in blocked ranges. The periodic watchdog compares the live table with the saved configuration. Doctor checks the current default interface and forwarding options. The Caddy watchdog also validates the local forwarding and authentication settings on disk. These checks do not prove which configuration a running process loaded.
 
 ## Runtime isolation
 
@@ -51,6 +51,6 @@ The shared lock helper checks /run/tt-server (root, 0700) and its individual loc
 
 ## Local HTTP/2 endpoint
 
-The upstream endpoint can accept a loopback listener without credentials. Caddy exposes that listener to external users. Staging therefore requires a client, keeps certificate verification on the client side and never stores the supplied password in command arguments. The service startup gate validates the managed port 8443, loopback listener, HTTP/2 only, fixed credentials file, nonempty client list and forwarding policy before filter activation. The standalone port 443 requires the original wildcard IPv4 listener. Configuration is root-managed. Concurrent administrative edits between checks and startup remain possible. Stop the service before editing. A direct invocation of the binary bypasses the systemd gate.
+The upstream endpoint can accept a loopback listener without credentials. Caddy exposes that listener to external users. Staging requires a client. Keep certificate verification enabled on clients. Protect credentials.toml as plaintext and restrict membership of the service group. The service startup gate validates the managed port 8443, loopback listener, HTTP/2 only, fixed credentials file, nonempty client list and forwarding policy before filter activation. The standalone port 443 requires the original wildcard IPv4 listener. Configuration is root-managed. Concurrent administrative edits between checks and startup remain possible. Stop the service before editing. A direct invocation of the binary bypasses the systemd gate.
 
 Caddy mode reserves port 8443 for the local endpoint. Keep loopback connection tracking enabled. The reply exception matches the local TCP flow, not the identity of the connecting process. Any local process can attempt authentication. Outbound destination filtering applies only to sockets owned by the dedicated UID. A missing filter can allow traffic until the watchdog detects it and the stop job runs.
