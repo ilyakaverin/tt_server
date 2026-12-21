@@ -515,3 +515,7 @@ Initial failures exposed a merged prompt/status line and an unpacked directory w
 ### 2026-12-21 — 2.4 local reply filtering
 
 At 25fd997 the [Ubuntu job](https://github.com/ilyakaverin/tt_server/actions/runs/50918553457/job/157181158881) passed 94 Python tests, isolated local TCP and UDP checks, unrelated table comparison, 24 egress cases per layout, guard rejection of empty sets, missing rules and missing table, and restoration. The separate [L4 job](https://github.com/ilyakaverin/tt_server/actions/runs/50918553441/job/157181158420) passed. No live systemd stop, external SSH, production firewall or real tunneled egress was tested.
+
+### 2026-12-21 — 2.5 local health reporting
+
+At c191c1c, [Ubuntu](https://github.com/ilyakaverin/tt_server/actions/runs/50919410787/job/157184058237) passed 100 Python tests and the shell and namespace checks. [L4](https://github.com/ilyakaverin/tt_server/actions/runs/50919410839/job/157184058294) verified the local endpoint listener, certificate, SNI and h2 through the temporary frontend with a test trust root. No public 443, Certbot renewal or live systemd failure action was tested.

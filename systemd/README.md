@@ -30,3 +30,5 @@ test "$pid" -gt 0 && ls -1 "/proc/$pid/fd" | wc -l
 ```
 
 The pinned [endpoint startup code](https://github.com/TrustTunnel/TrustTunnel/blob/113cdc89559b9d2698e1477b3d0af89e95c0b7cf/endpoint/src/main.rs) attempts to raise the soft limit to the lower of the hard limit and 65,536. The unit leaves the host hard limit unchanged.
+
+For port 8443 the existing firewall watchdog also checks the local profile and credentials policy. Failures use the same invocation recheck and endpoint-only stop action. It never connects to Caddy. SNI and TLS checks run on demand through status and doctor.

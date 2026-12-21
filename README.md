@@ -103,7 +103,7 @@ Run from /opt/tt-server as root.
 | make check | Environment and tools |
 | make version | Project version (0.1.0-alpha) |
 | make start / stop / restart | Endpoint lifecycle |
-| make status | Endpoint, watchdog and nginx status |
+| make status | Endpoint, watchdog, local listeners and mode-specific services |
 | make logs | Recent endpoint journal |
 | make stats | Active snapshot counts and firewall counters |
 | make doctor | Local health checks |
@@ -121,7 +121,7 @@ A failure or incomplete refresh makes doctor fail. If an update is running, repe
 
 ## Maintenance
 
-The update timer refreshes lists daily around 04:00 UTC with randomized delay. The watchdog checks endpoint identity and the live filter approximately every 30 seconds. A failed check requests shutdown if the same instance is still active or systemd properties cannot be read. If the endpoint is no longer active or has restarted, the journal shows `FIREWALL CHECK SKIPPED` and the next timer run checks the active instance. Certbot renews the certificate and invokes the deployment hook. The persistent tt-cert-reconcile.timer retries deployment at 02:00 and 14:00 UTC. An unchanged pair does not restart the endpoint. After a certificate change on a running endpoint, deployment waits about ten seconds for the active service and its TCP and UDP listeners. Unrelated website or environment failures do not trigger rollback. The doctor command separately checks for a Certbot fullchain mismatch and less than 21 days of validity. Check timer status with `systemctl list-timers --all` and inspect journals on failure.
+The update timer refreshes lists daily around 04:00 UTC with randomized delay. The watchdog checks endpoint identity and the live filter approximately every 30 seconds. A failed check requests shutdown if the same instance is still active or systemd properties cannot be read. If the endpoint is no longer active or has restarted, the journal shows `FIREWALL CHECK SKIPPED` and the next timer run checks the active instance. Certbot renews the certificate and invokes the deployment hook. The persistent tt-cert-reconcile.timer retries deployment at 02:00 and 14:00 UTC. An unchanged pair does not restart the endpoint. After a certificate change on a running endpoint, deployment waits about ten seconds for the active service and its configured listeners (local TCP for Caddy, TCP and UDP for standalone). Unrelated website or environment failures do not trigger rollback. The doctor command separately checks for a Certbot fullchain mismatch and less than 21 days of validity. Check timer status with `systemctl list-timers --all` and inspect journals on failure.
 
 For an existing project installation with the standard Certbot lineage and deploy hook, updating the checkout alone does not enable retries. After reviewing the new code, install the timer from /opt/tt-server as root. A pending certificate change can restart the running endpoint.
 
@@ -157,3 +157,7 @@ Certificate age is checked only when a new pair is deployed. An unchanged reconc
 IP filtering is not complete domain/service filtering and does not provide direct-routing fallback. Shared CDN addresses may cause overblocking or missed destinations. The watchdog is reactive, not an instantaneous fail-closed mechanism. Clean installation on both target systems, broader protocol testing, base host firewall, stronger runtime isolation, automatic core upgrade, automated restore and renewal/update failure testing remain pending.
 
 See [architecture](docs/ARCHITECTURE.md), [security](docs/SECURITY.md) and [review journal](docs/REVIEW.md).
+
+### Caddy diagnostics
+
+Run `make status` as root for the local service summary and `make doctor` for checks that return a failure code. In Caddy mode both inspect TCP 127.0.0.1:8443 and probe 127.0.0.1:443 using the configured VPN hostname as SNI. They require Caddy ownership of TCP 443, a system-trusted certificate matching the hostname and deployed leaf, and h2 negotiation. Configure Caddy to accept local connections too. Until activation these checks can report missing services and certificates. Confirm public reachability and tunneled traffic separately with an off-host client.
