@@ -22,3 +22,19 @@ class FilterTest(unittest.TestCase):
             for uid, interface, address in [(0, "net0", "198.51.100.1"), (65534, 'bad"name', "198.51.100.1"), (65534, "net0", "::")]:
                 with self.assertRaises(ValueError):
                     render_filter(root, uid, interface, [address])
+
+    def test_caddy_uses_only_local_tcp_replies(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "ipv4.txt").write_text("192.0.2.0/24\n")
+            (root / "ipv6.txt").write_text("2001:db8::/32\n")
+            rules = render_filter(root, 65534, "net0", ["198.51.100.1"], 8443)
+            self.assertNotIn("hook input", rules)
+            self.assertNotIn("ct mark", rules)
+            self.assertNotIn("udp", rules)
+            self.assertEqual([x.strip() for x in rules.splitlines() if "counter" in x], [
+                'meta skuid 65534 oifname "lo" ip saddr 127.0.0.1 ip daddr 127.0.0.1 '
+                'tcp sport 8443 ct direction reply counter accept',
+                'meta skuid 65534 ip daddr @blocked_v4 counter drop',
+                'meta skuid 65534 ip6 daddr @blocked_v6 counter drop',
+            ])

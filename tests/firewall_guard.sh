@@ -1,7 +1,9 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+export TEST_PORT="${1:-443}"
 unshare --net -- python3 - <<'PY'
+import os
 import subprocess
 import tempfile
 from pathlib import Path
@@ -20,7 +22,7 @@ with tempfile.TemporaryDirectory() as tmp:
     (candidate / "ipv6.txt").write_text("2001:db8::/32\n")
     store = root / "store"
     snapshot = stage(candidate, store)
-    args = (store, 65534, "net0", ["192.0.2.10"])
+    args = (store, 65534, "net0", ["192.0.2.10"], int(os.environ["TEST_PORT"]))
     activate(*args, identifier=snapshot.name)
     check(*args)
     print("VALID FIREWALL: PASS", flush=True)

@@ -16,16 +16,24 @@ def render_filter(directory, uid, interface, addresses, port=443):
     ips = [ipaddress.ip_address(a) for a in addresses]
     if not ips or any(a.is_unspecified or a.is_multicast or a.is_loopback or getattr(a, "scope_id", None) for a in ips):
         raise ValueError("explicit unicast endpoint addresses required")
-    lines = [render(directory).rstrip().removesuffix("}"),
-             "    chain vpn_ingress {",
-             "        type filter hook input priority filter; policy accept;"]
-    for addr in ips:
-        family = "ip" if addr.version == 4 else "ip6"
-        for proto in ("tcp", "udp"):
-            lines.append(f'        iifname "{interface}" {family} daddr {addr} {proto} dport {port} ct direction original ct mark set ct mark | {MARK}')
-    lines.extend(["    }", "    chain vpn_egress {",
+    lines = [render(directory).rstrip().removesuffix("}")]
+    if port == 8443:
+        # The public connection belongs to Caddy. Only local TCP replies
+        # from the endpoint need an exception. Leave conntrack marks alone.
+        reply = ('oifname "lo" ip saddr 127.0.0.1 ip daddr 127.0.0.1 '
+                 'tcp sport 8443 ct direction reply')
+    else:
+        lines.extend(["    chain vpn_ingress {",
+                      "        type filter hook input priority filter; policy accept;"])
+        for addr in ips:
+            family = "ip" if addr.version == 4 else "ip6"
+            for proto in ("tcp", "udp"):
+                lines.append(f'        iifname "{interface}" {family} daddr {addr} {proto} dport {port} ct direction original ct mark set ct mark | {MARK}')
+        lines.append("    }")
+        reply = f"ct direction reply ct mark & {MARK} == {MARK}"
+    lines.extend(["    chain vpn_egress {",
                   "        type filter hook output priority filter; policy accept;",
-                  f"        meta skuid {uid} ct direction reply ct mark & {MARK} == {MARK} counter accept",
+                  f"        meta skuid {uid} {reply} counter accept",
                   f"        meta skuid {uid} ip daddr @blocked_v4 counter drop",
                   f"        meta skuid {uid} ip6 daddr @blocked_v6 counter drop",
                   "    }", "}"])

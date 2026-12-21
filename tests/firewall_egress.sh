@@ -2,11 +2,12 @@
 # Run only in disposable network namespaces.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+export TEST_PORT="${1:-443}"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 printf '192.0.2.2/32\n' > "$work/ipv4.txt"
 printf '2001:db8:1::2/128\n' > "$work/ipv6.txt"
-python3 -m lib.nft_filter "$work" --uid 65534 --interface veth0 --address 192.0.2.1 --address 2001:db8:1::1 > "$work/filter.nft"
+python3 -m lib.nft_filter "$work" --port "$TEST_PORT" --uid 65534 --interface veth0 --address 192.0.2.1 --address 2001:db8:1::1 > "$work/filter.nft"
 unshare --net -- bash -s -- "$work" <<'SH'
 set -euo pipefail
 ip link set lo up
@@ -59,11 +60,11 @@ trap 'kill "$server" "$peer" 2>/dev/null || true; wait "$server" "$peer" 2>/dev/
 sleep 1
 python3 - <<'PY'
 import os, socket
-for uid in (0, 65534):
+for uid in (0, 65533, 65534):
     for family, addresses in ((socket.AF_INET, ("192.0.2.2", "192.0.2.3")), (socket.AF_INET6, ("2001:db8:1::2", "2001:db8:1::3"))):
         for kind in (socket.SOCK_STREAM, socket.SOCK_DGRAM):
             for index, address in enumerate(addresses):
-                expected = uid == 0 or index == 1
+                expected = uid != 65534 or index == 1
                 pid = os.fork()
                 if pid == 0:
                     os.setgroups([])
@@ -84,7 +85,7 @@ for uid in (0, 65534):
                 _, status = os.waitpid(pid, 0)
                 if status:
                     raise SystemExit(1)
-print("16/16 PASS")
+print("24/24 PASS")
 PY
 nft list chain inet tt_filter vpn_egress
 SH

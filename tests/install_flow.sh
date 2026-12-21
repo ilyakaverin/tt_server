@@ -111,6 +111,9 @@ temporary-test-value' >/run/output 2>&1 || result=$?
         grep -Fxq 'endpoint-user.sh --pending-certificate' /run/events
         python3 -c 'from lib.caddy_endpoint import validate; validate()'
         test ! -e /opt/trusttunnel/certs/key.pem
+        test "$(stat -c %a /etc/tt-server/firewall.json)" = 600
+        python3 -c 'import json; assert json.load(open("/etc/tt-server/firewall.json")) == dict(interface="eth0", addresses=["192.0.2.1"], port=8443)'
+
         if grep -Fq temporary-test-value /run/output; then exit 1; fi
         test "$(grep -c '^dependencies.sh' /run/events)" = 1
     else

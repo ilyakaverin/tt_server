@@ -72,7 +72,7 @@ def create(root, domain, username, password):
 
 def stage():
     domain = input("VPN hostname: ")
-    verified_network(domain)
+    interface, addresses = verified_network(domain)
     username = input("VPN username: ")
     if sys.stdin.isatty():
         with warnings.catch_warnings():
@@ -86,6 +86,9 @@ def stage():
     subprocess.run(["bash", "scripts/install-endpoint.sh", str(ROOT)], check=True,
                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
     create(ROOT, domain, username, password)
+    subprocess.run(["sh", "scripts/prepare-storage.sh"], check=True)
+    with Path("/etc/tt-server/firewall.json").open("x", encoding="utf-8") as stream:
+        json.dump(dict(interface=interface, addresses=addresses, port=8443), stream)
 
 
 if __name__ == "__main__":

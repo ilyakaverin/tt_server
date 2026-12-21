@@ -11,6 +11,11 @@ on:
       - scripts/preflight.sh
       - scripts/dependencies.sh
       - tests/preflight.sh
+      - lib/nft_filter.py
+      - tests/test_nft_filter.py
+      - tests/firewall_egress.sh
+      - tests/firewall_guard.sh
+      - tests/firewall_caddy.sh
       - lib/firewall_ready.py
       - scripts/endpoint-user.sh
       - tests/endpoint_user.sh
@@ -77,3 +82,10 @@ jobs:
           test "$(id -u trusttunnel)" -ne 0
           test "$(sudo stat -c '%U:%G:%a' /opt/trusttunnel/credentials.toml)" = root:trusttunnel:640
           sudo runuser -u trusttunnel -- test ! -w /opt/trusttunnel
+      - name: Check both filter modes in isolated network namespaces
+        run: |
+          sudo bash tests/firewall_caddy.sh
+          for port in 443 8443; do
+            sudo bash tests/firewall_egress.sh "$port"
+            sudo bash tests/firewall_guard.sh "$port"
+          done
