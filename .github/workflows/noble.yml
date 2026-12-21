@@ -9,6 +9,8 @@ on:
       - scripts/preflight.sh
       - scripts/dependencies.sh
       - tests/preflight.sh
+      - scripts/install.sh
+      - tests/install_flow.sh
 permissions:
   contents: read
 jobs:
