@@ -1,5 +1,6 @@
 """GitHub runner only. Run after the synthetic Caddy test in its temporary dir."""
 import json
+import os
 from pathlib import Path
 import secrets
 import socket
@@ -32,6 +33,10 @@ def check(endpoint):
     route = server["routes"][1]
     route["handle"][0]["upstreams"][0]["dial"] = [addr]
     server["routes"] = [route, {"handle": [{"handler": "close"}]}]
+    if "TT_TEST_CLIENT" in os.environ:
+        server["routes"].insert(0, {"match": [{"tls": {"sni": ["proxy.example.com"]}}],
+                                    "handle": [{"handler": "proxy", "upstreams": [
+                                        {"dial": ["127.0.0.1:18444"]}]}]})
     Path("endpoint.json").write_text(json.dumps(config))
     # Use the same Go toolchain as the temporary Caddy build. No client modules.
     Path("probe.go").write_text(r'''package main
@@ -111,6 +116,9 @@ func main() {
                 if conn.selected_alpn_protocol() != "h2" or peers != {"0100007F"}:
                     raise RuntimeError(f"unexpected established peers: {peers}")
         print("PASS: HTTP/2 auth, UDP port free, endpoint peer is Caddy")
+        if "TT_TEST_CLIENT" in os.environ:
+            import l4_coexist
+            l4_coexist.check(front, password)
     finally:
         for proc in reversed(processes):
             proc.terminate()

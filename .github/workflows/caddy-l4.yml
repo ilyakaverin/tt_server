@@ -5,6 +5,7 @@ on:
     paths:
       - tests/caddy_l4.py
       - tests/l4_endpoint.py
+      - tests/l4_coexist.py
       - scripts/install-endpoint.sh
       - config/trusttunnel.sha256
       - .github/workflows/caddy-l4.yml
@@ -24,8 +25,23 @@ jobs:
           cache: false
       - name: Verify and unpack official endpoint
         run: bash scripts/install-endpoint.sh "$RUNNER_TEMP/endpoint"
+      - uses: actions/checkout@v6
+        with:
+          repository: telegramdesktop/tproxy-server
+          ref: c8adb8b7c6b7fc46c12ae3acb68be9070c26a8e8
+          path: relay
+          persist-credentials: false
+      - name: Verify Linux client 1.3.0
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 2 -o client.tar.gz https://github.com/TrustTunnel/TrustTunnelClient/releases/download/v1.3.0/trusttunnel_client-v1.3.0-linux-x86_64.tar.gz
+          echo '99e764bb2c080f7a60c441b51ad75fa7ec00e6c8a80afe36030af37201ba32f7  client.tar.gz' | sha256sum -c -
+          mkdir client
+          tar -xf client.tar.gz -C client
+          echo "TT_TEST_CLIENT=$(find "$PWD/client" -type f -name trusttunnel_client)" >> "$GITHUB_ENV"
       - name: Test TLS passthrough and SNI routing
         env:
           GOTOOLCHAIN: local
+          RELAY_SOURCE: ${{ github.workspace }}/relay
           TT_TEST_ENDPOINT: ${{ runner.temp }}/endpoint/trusttunnel_endpoint
         run: python3 -B tests/caddy_l4.py
