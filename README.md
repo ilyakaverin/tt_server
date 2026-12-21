@@ -1,5 +1,7 @@
 # tt_server
 
+Current priority — [Caddy L4 integration](docs/CADDY_L4_PLAN.md) · [Progress](docs/PROGRESS.md)
+
 Minimal TrustTunnel endpoint management and server-side destination-IP filtering.
 
 **[0.1.0-alpha](docs/RELEASE_NOTES_v0.1.0-alpha.md) · Experimental.** Individual components have been exercised on an existing Ubuntu server; the integrated installer has not been tested on a clean VPS. Do not use it to upgrade an existing installation.
