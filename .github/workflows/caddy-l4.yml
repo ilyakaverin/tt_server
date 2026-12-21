@@ -1,0 +1,25 @@
+name: Caddy L4 smoke test
+on:
+  push:
+    branches: [feature/caddy-l4-integration]
+    paths:
+      - tests/caddy_l4.py
+      - .github/workflows/caddy-l4.yml
+permissions:
+  contents: read
+jobs:
+  sni:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.5'
+          cache: false
+      - name: Test TLS passthrough and SNI routing
+        env:
+          GOTOOLCHAIN: local
+        run: python3 -B tests/caddy_l4.py
