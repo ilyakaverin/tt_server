@@ -36,6 +36,21 @@ jobs:
           bash tests/nftables_ordering.sh
       - name: Test isolated installation and permissions
         run: |
+          # Ubuntu restricts unprivileged user namespaces. Allow only the
+          # temporary runner copy used by these three tests.
+          if [[ $(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo 0) == 1 ]]; then
+            tools=$(mktemp -d)
+            cp /usr/bin/unshare "$tools/unshare"
+            cat > "$tools/profile" <<EOF
+          abi <abi/4.0>,
+          profile tt-ci-unshare $tools/unshare flags=(unconfined) {
+            userns,
+          }
+          EOF
+            sudo apparmor_parser -a "$tools/profile"
+            trap 'sudo apparmor_parser -R "$tools/profile"' EXIT
+            export PATH="$tools:$PATH"
+          fi
           bash tests/install_flow.sh
           unshare -Ur bash tests/endpoint_user.sh
           unshare -Ur bash tests/runtime_locks.sh
