@@ -21,7 +21,7 @@ On a disposable host with the checkout at /opt/tt-server, root can run `make ins
 
 Enter a dedicated VPN hostname resolving to this host, a username without a colon and a nonblank password. The terminal prompts twice with echo disabled. For automation, supply three lines through protected stdin. Do not put credentials in command arguments or logs. Staging creates a non-login trusttunnel account if missing, configures 127.0.0.1:8443 with HTTP/2 only, and leaves certs empty pending certificate deployment.
 
-The active caddy.service main process must own TCP 80 and 443 exclusively. TCP 8443 and 8444 must be free. UDP 443 is unused by this mode. Checks run before and after package installation and do not reserve ports. The target leaves Caddy configuration alone and does not invoke the wizard, issue certificates, change firewall rules or start the VPN. Package scripts can have their own side effects. **CADDY STAGED is not a working VPN.** Do not follow up with standalone installation. See [recovery](docs/INSTALL_RECOVERY.md).
+The active caddy.service main process must own TCP 80 and 443 exclusively. TCP 8443 and 8444 must be free. UDP 443 is unused by this mode. Checks run before and after package installation and do not reserve ports. The target stages firewall.json for port 8443 and leaves Caddy configuration alone and does not invoke the wizard, issue certificates, change firewall rules or start the VPN. Package scripts can have their own side effects. **CADDY STAGED is not a working VPN.** Do not follow up with standalone installation. See [recovery](docs/INSTALL_RECOVERY.md).
 
 ## Experimental installation
 

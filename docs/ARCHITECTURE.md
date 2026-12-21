@@ -2,7 +2,7 @@
 
 The project uses the official TrustTunnel installer and interactive wizard. The installer pins endpoint 1.3.1 and the upstream script commit, checks both SHA-256 digests in a private temporary directory and passes the verified archive to the script with -p. No independent release-signature verification is implemented.
 
-The endpoint runs under a dedicated non-root UID with CAP_NET_BIND_SERVICE. nftables OUTPUT rules filter destination IPv4/IPv6 ranges for that UID, with a conntrack-marked ingress-reply exemption. The host resolver remains unchanged. ICMP and broader protocol coverage remain unverified.
+The endpoint runs under a dedicated non-root UID with CAP_NET_BIND_SERVICE. nftables OUTPUT rules filter destination IPv4/IPv6 ranges for that UID, with a conntrack-marked ingress-reply exemption in standalone mode. The host resolver remains unchanged. ICMP and broader protocol coverage remain unverified.
 
 ## Storage
 
@@ -34,3 +34,7 @@ A change of the active snapshot records the former identifier in a separate prev
 After a successful refresh, cleanup attempts a nonblocking exclusive list lock. A busy lock or pending transaction defers removal. Snapshot pruning waits for a verified, distinct previous pointer, so an upgraded store without one retains snapshot history until its next change. Other snapshots are ranked by directory modification time. Abandoned .stage-* directories use a separate age threshold. A short time budget between removals limits lock contention.
 
 Certificate and archive cleanup share the certificate lock. Grace periods use directory modification time for certificate pairs and staging directories. Archives are ordered by the UTC timestamp in the generated filename, with the new publication always protected. Backup cleanup follows read-back, publication and directory synchronization. Removal is limited to expected project names and layouts. Symlinks, multiply linked files, unexpected contents and unsafe permissions are skipped. Keep independent copies outside managed storage. Normal filesystem deletion does not guarantee secure erasure.
+
+## Local Caddy filter
+
+The managed port in firewall.json selects the filter layout for activation, live comparison and recovery. Caddy staging stores port 8443 alongside the default interface and its addresses for drift checks and feed validation. This mode has only an output chain. TCP replies from 127.0.0.1:8443 to 127.0.0.1 on lo require both the service UID and conntrack reply direction. No ingress mark is set or trusted. The existing UID destination drops follow the exception. Set updates retain the chains. The existing watchdog failure action targets only trusttunnel.service.

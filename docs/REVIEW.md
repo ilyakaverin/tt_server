@@ -511,3 +511,7 @@ Run 50910945945 failed on user namespace UID mapping. [Job 157155762085](https:/
 ### 2026-12-21 — 2.3 loopback staging
 
 Initial failures exposed a merged prompt/status line and an unpacked directory with mode 0777. At 36dac11 the [Ubuntu job](https://github.com/ilyakaverin/tt_server/actions/runs/50916601633/job/157174515898) confirmed mode 0700 before account setup, real non-root read-only access, 93 Python tests and shell checks. The [L4 job](https://github.com/ilyakaverin/tt_server/actions/runs/50916601421/job/157174515477) passed with generated settings and synthetic certificates. Account access and client traffic were separate tests. No production service or filter activation.
+
+### 2026-12-21 — 2.4 local reply filtering
+
+At 25fd997 the [Ubuntu job](https://github.com/ilyakaverin/tt_server/actions/runs/50918553457/job/157181158881) passed 94 Python tests, isolated local TCP and UDP checks, unrelated table comparison, 24 egress cases per layout, guard rejection of empty sets, missing rules and missing table, and restoration. The separate [L4 job](https://github.com/ilyakaverin/tt_server/actions/runs/50918553441/job/157181158420) passed. No live systemd stop, external SSH, production firewall or real tunneled egress was tested.
