@@ -61,3 +61,19 @@ The [workflow](../.github/workflows/build-caddy.yml) repeats the build with sepa
 For a downloaded caddy-l4-linux-amd64 artifact, extract into an empty directory outside the checkout. Run sha256sum --strict -c with the absolute path to [the reviewed manifest](../config/caddy-l4.sha256) from that directory before use. The archive loses executable permissions. Restore the executable bit only after verification. Never install from a failed job.
 
 For upgrades, review upstream changes and update the Go pin in the build script and relevant workflows, and the dependency pins in tests/caddy_l4.py and the build script. On a disposable builder only, derive candidate hashes from two clean builds with the old manifest checks temporarily omitted. Review dependency and module differences, then update the four manifest lines in order (binary, go.mod, go.sum, modules.txt). Keep all checks enabled in Git. Require a clean CI rebuild, integration tests, configuration validation and a rollback rehearsal before any switch. Retain the previous binary and its matching configuration. The Telegram installer can overwrite Caddy with a stock build. Recheck its digest and modules after maintenance. No automated production update is configured.
+
+## Render the shared listener candidate
+
+From a disposable checkout, use two distinct lowercase ASCII DNS names. Supply the existing trusted ACME_EMAIL in the Caddy process environment at adaptation and runtime. Render again if either hostname changes. Review the relay settings against the current installation before any switch.
+
+```sh
+set -eu
+candidate=$(mktemp -d)
+cp templates/caddy-http01.caddy "$candidate/"
+TPROXY_HOSTNAME=relay.test TT_VPN_HOSTNAME=vpn.test python3 -B -m lib.caddy_routes > "$candidate/Caddyfile"
+printf '%s\n' "$candidate"
+```
+
+Keep the imported file beside the rendered Caddyfile. The [template](../templates/Caddyfile.l4.in) disables automatic redirects and explicitly redirects relay HTTP to standard HTTPS to avoid advertising port 8444. The VPN HTTP site serves only challenge tokens. TCP 443 accepts two SNI names and closes unmatched connections. Keep both internal TLS listeners on IPv4 loopback and retain the relay backend at 127.0.0.1:8080. There is no UDP listener in this template.
+
+Only the relay hop sends PROXY v2. The loopback HTTPS listener requires a PROXY header before TLS so Caddy can forward the client IP to the relay. Any local process able to connect to 8444 could assert a false source address. Review local access and verify the address seen by the relay before deployment. Never trust this address for authentication. The VPN hop passes TLS unchanged and sees a loopback peer. Rendering does not change any service.
