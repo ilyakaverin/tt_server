@@ -7,6 +7,7 @@ on:
       - templates/caddy-http01.caddy
       - lib/acme_webroot.py
       - tests/acme_webroot.sh
+      - tests/test_acme_webroot.py
       - tests/caddy_l4.py
 permissions:
   contents: read
@@ -25,6 +26,7 @@ jobs:
       - name: Prepare CI-only ACME server and Caddy L4
         run: |
           shellcheck tests/acme_webroot.sh
+          python3 -B -m unittest tests.test_acme_webroot
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends certbot
           sudo mkdir -p /etc/letsencrypt

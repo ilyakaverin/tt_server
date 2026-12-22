@@ -155,3 +155,7 @@ systemctl подтвердил запуск под отдельным польз
 ### 2026-12-22 · 3.1 · отдельный HTTP-01
 
 Добавлены шаблон templates/caddy-http01.caddy, lib/acme_webroot.py, tests/acme_webroot.sh и workflow acme.yml. Для проверки Certbot выбран Pebble 2.10.3 только на runner, без новых зависимостей VPS. Изолированная сеть содержит только loopback. Далее — проверка выдачи и сертификата реле в CI.
+
+### 2026-12-22 · 3.1 · первая выдача и локальные тесты
+
+В [первом запуске](https://github.com/ilyakaverin/tt_server/actions/runs/51020388809/job/157518642852) Certbot получил сертификат от Pebble, удалил проверочный файл, PID Caddy и сертификат реле не изменились. В lib/acme_webroot.py учтена umask 077. Добавлены make check-webroot и tests/test_acme_webroot.py, обновлён workflow. Пройдены четыре локальных теста. Далее — повтор CI.

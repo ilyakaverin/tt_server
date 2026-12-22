@@ -6,6 +6,7 @@ from pathlib import Path
 import secrets
 import stat
 import sys
+import subprocess
 
 from lib.cert_deploy import managed_lineage
 from lib.install_network import verified_network
@@ -18,10 +19,15 @@ def prepare(root=ROOT):
     directory = root
     for part in ("", ".well-known", "acme-challenge"):
         directory = directory / part
-        directory.mkdir(mode=0o755, exist_ok=True)
+        try:
+            directory.mkdir(mode=0o755)
+        except FileExistsError:
+            pass
+        else:
+            directory.chmod(0o755)
         info = directory.lstat()
         if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid()
-                or info.st_mode & 0o022):
+                or info.st_mode & 0o022 or not info.st_mode & stat.S_IXOTH):
             raise ValueError("Unsafe HTTP-01 directory")
     return directory
 
@@ -66,5 +72,6 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError, KeyError, TypeError, http.client.HTTPException):
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError,
+            http.client.HTTPException):
         sys.exit("HTTP-01 probe failed. Check Caddy import, host DNS and webroot permissions.")
