@@ -587,3 +587,7 @@ The shared configuration added 11560 KiB (11.29 MiB) across these main processes
 ### 2026-12-23 — 6.1 preflight
 
 The owner authorized preparation. All five relevant services were active. The root-only local backup matched 29 source files and the running Caddy executable. Four network exports passed their stored digest checks. No firewall restore was attempted. The owner reported a second session. Server checks identified one authenticated SSH login and one SSH transport. Agent access is separate. No live switch.
+
+### 2026-12-23 — 6.1 timed rehearsal
+
+A transient systemd timer drove the recovery script against disposable copies. Approved hashes restored both files, unknown edits were rejected, service actions were simulated and the unchanged live pair took the no-op path. A separate one-hour live timer was armed with no candidate changes registered. Invocation identifiers for SSH, Caddy and both proxies stayed unchanged. Before mutation verify the timer, register reviewed candidates, cover any new service state and confirm the independent SSH path. No automated full firewall replay or reboot persistence.
