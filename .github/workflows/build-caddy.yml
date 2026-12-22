@@ -12,12 +12,14 @@ on:
       - lib/caddy_routes.py
       - tests/check_caddy_routes.py
       - tests/caddy_rollback.sh
+      - tests/lifecycle_guest.sh
+      - tests/lifecycle_vm.sh
 permissions:
   contents: read
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
         with:
@@ -29,6 +31,8 @@ jobs:
       - run: bash scripts/build-caddy-l4.sh
       - run: PYTHONPATH=. python3 -B tests/check_caddy_routes.py caddy-build/first/caddy
       - run: timeout 120 bash tests/caddy_rollback.sh
+      - name: Reboot an offline Ubuntu guest and restore stock Caddy
+        run: bash tests/lifecycle_vm.sh
       - uses: actions/upload-artifact@v4
         with:
           name: caddy-l4-linux-amd64
