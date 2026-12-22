@@ -535,3 +535,7 @@ After correcting a single-GID fixture, all 110 Python tests passed locally. The 
 ### 2026-12-22 — 3.3 renewal continuity
 
 The initial fixture hit its one-second WebSocket idle deadline. With a ten-second LongPoll period in the test server, [1b441ef](https://github.com/ilyakaverin/tt_server/actions/runs/51024545498/job/157532723193) passed 59 fresh HTTPS checks and 59 echoes on one WebSocket through automatic Caddy internal leaf rotation and forced Certbot renewal against Pebble. The changed VPN certificate and key matched the renewed lineage after the hook. Caddy kept its PID. The endpoint was mocked inactive. Scheduled renewal, live Telegram and production routing remain untested.
+
+### 2026-12-22 — 4.1 reproducible Linux amd64 build
+
+After moving caches outside the Go module, the [baseline](https://github.com/ilyakaverin/tt_server/actions/runs/51040043136/job/157585634618) and [pinned rebuild](https://github.com/ilyakaverin/tt_server/actions/runs/51042971583/job/157595523723) produced four matching Caddy v2.11.4 binaries with L4 v0.1.2 and Go 1.26.5. Each job compared two builds byte for byte. Across jobs all four digests in [the manifest](../config/caddy-l4.sha256) matched. Both jobs passed loopback TLS passthrough, h2 ALPN and unknown or missing SNI rejection. GitHub reported a 36,397,081-byte artifact for 71d32e7. This checks repeatability on Ubuntu 24.04 hosted runners with network access. Production configuration and deployment remain pending.
