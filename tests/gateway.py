@@ -1,4 +1,4 @@
-"""Isolated origin and official SOCKS client checks. Only documentation addresses."""
+"""Isolated origin and official SOCKS client checks. No default route or Internet access."""
 import json
 from pathlib import Path
 import secrets
@@ -8,7 +8,7 @@ import sys
 import time
 
 FRONT = "192.0.2.1"
-ORIGIN = "198.51.100.2"
+ORIGIN = "192.0.0.9"
 EGRESS = "198.51.100.1"
 QUESTION = b"\x04exit\x04test\x00\x00\x01\x00\x01"
 

@@ -40,6 +40,9 @@ for side in client origin; do
     if [[ $side == client ]]; then
         client=("${remote[@]}" "${user[@]}")
     else
+        # Endpoint rejects documentation destinations. Route this alias only inside the lab.
+        "${remote[@]}" ip addr add 192.0.0.9/32 dev lo
+        ip route add 192.0.0.9/32 via 198.51.100.2 dev origin
         origin=("${remote[@]}" "${user[@]}")
     fi
 done
