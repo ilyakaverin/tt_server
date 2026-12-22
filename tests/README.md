@@ -128,3 +128,9 @@ The renewal phase forces Certbot renewal against Pebble, invokes the deploy hook
 The workflow passes the synthetic keys, Caddy and HTTP/2 probe from the earlier smoke test to gateway.sh in a private runner directory. Run only on a disposable runner. The script starts three network namespaces with no Internet route. Only the server namespace has a route to the origin alias 192.0.0.9, assigned to the observer's loopback. The endpoint rejects documentation destinations with its default private-network policy. Keep that policy enabled. Never run the origin or client probes against an external network.
 
 The official SOCKS client sends TCP, UDP echo and a DNS query to the observer through the rendered L4 gateway. The observer checks the source IP of each flow. The pinned relay fixture verifies a single WebSocket across the checks using a local echo backend. The test checks the server-side client-facing IPv4 address for closed TCP ports 8080, 8443 and 8444. This covers neither public reachability nor system-wide DNS routing.
+
+## Firewall loss with a running relay
+
+The L4 workflow runs gateway_watch.sh only on a fresh GitHub-hosted Ubuntu VM after gateway.sh. It creates a dedicated user, installs temporary copies of project units and places the endpoint and watchdog in a named network namespace. The privileged startup gate explicitly enters the same namespace. The VM is discarded afterwards. Never run this script on a working server.
+
+The test waits for a successful timer check, deletes only the isolated tt_filter table, and requires a failed watchdog, a successful stop job, an inactive endpoint and no listener on 8443. The relay fixture must keep its WebSocket and return another echo. The elapsed time is one sample. See the [security notes](../docs/SECURITY.md#detection-window-after-filter-loss).

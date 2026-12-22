@@ -555,3 +555,9 @@ After moving caches outside the Go module, the [baseline](https://github.com/ily
 ### 2026-12-22 — 5.2 shared gateway
 
 The first run rejected the documentation-range destination. The [passing job](https://github.com/ilyakaverin/tt_server/actions/runs/51191920778/job/158112902203) kept private-network blocking enabled and routed a single origin alias inside the isolated topology. The HTTP/2 probe checked valid, wrong and absent credentials (200, 407, 407). A separate client namespace reached 443 and received refusals on TCP 8080, 8443 and 8444. Linux client 1.3.0 used SOCKS through endpoint 1.3.1. The observer saw 198.51.100.1 for TCP, UDP echo and DNS over UDP. Two echoes on one relay WebSocket bracketed the VPN tests. The [renewal regression](https://github.com/ilyakaverin/tt_server/actions/runs/51191357447/job/158110955832) passed with 56 echoes. No public IP, OS resolver leak test, live Telegram, mobile client or production firewall was involved.
+
+### 2026-12-23 — 5.3 firewall enforcement and timed stop
+
+The initial workflow stopped on SC2034. The [corrected Ubuntu job](https://github.com/ilyakaverin/tt_server/actions/runs/51192914909/job/158116303058) passed 24 egress cases for the Caddy layout across three UIDs, IPv4/IPv6, TCP/UDP and allowed/blocked destinations. The local reply exception, UDP denial and unchanged unrelated table passed. The separate standalone reply suite passed 12 cases.
+
+On the disposable VM the real systemd timer first verified the table. Removing it in the isolated namespace produced a watchdog failure and automatic endpoint stop after 30 seconds. TCP 8443 was gone. One relay WebSocket delivered 34 echoes including a post-stop check. Test unit copies used NetworkNamespacePath and a namespace-aware startup gate. This demonstrates delayed shutdown, with no guarantee of filtering during the gap. There was no live Telegram, production VPS, reboot or packet-loss measurement.
