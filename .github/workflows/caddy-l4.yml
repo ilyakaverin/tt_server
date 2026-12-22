@@ -12,6 +12,10 @@ on:
       - tests/l4_coexist.py
       - tests/gateway.py
       - tests/gateway.sh
+      - tests/gateway_watch.sh
+      - lib/firewall_watch.py
+      - systemd/tt-firewall-*
+      - systemd/trusttunnel.service
       - tests/relay_renewal_test.go
       - lib/caddy_routes.py
       - templates/Caddyfile.l4.in
@@ -66,3 +70,14 @@ jobs:
           cp "$TT_TEST_CLIENT" "$work/client"
           cp "$RUNNER_TEMP/endpoint/trusttunnel_endpoint" "$work/endpoint"
           timeout 90 bash tests/gateway.sh "$work"
+      - name: Verify filtering and automatic endpoint stop with relay traffic
+        run: |
+          if ! command -v nft; then
+            sudo apt-get update
+            sudo apt-get install -y nftables
+          fi
+          shellcheck -x tests/gateway*.sh
+          sudo bash tests/firewall_egress.sh 8443
+          sudo bash tests/firewall_caddy.sh
+          sudo bash tests/firewall_replies.sh
+          timeout 110 bash tests/gateway_watch.sh
