@@ -29,6 +29,12 @@ on:
       - scripts/install.sh
       - scripts/install-endpoint.sh
       - tests/install_flow.sh
+      - tests/nftables_ordering.sh
+      - systemd/*.service
+      - systemd/*.timer
+      - tests/firewall_activate.sh
+      - tests/firewall_transaction.sh
+      - tests/firewall_replies.sh
 permissions:
   contents: read
 jobs:
@@ -90,6 +96,9 @@ jobs:
           sudo runuser -u trusttunnel -- test ! -w /opt/trusttunnel
       - name: Check both filter modes in isolated network namespaces
         run: |
+          sudo bash tests/firewall_activate.sh
+          sudo bash tests/firewall_transaction.sh
+          sudo bash tests/firewall_replies.sh
           sudo bash tests/firewall_caddy.sh
           for port in 443 8443; do
             sudo bash tests/firewall_egress.sh "$port"

@@ -3,9 +3,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if (( EUID == 0 )); then echo 'Run as an ordinary user' >&2; exit 1; fi
-for scenario in success busy existing wizard mismatch firewall certbot start timers unhealthy \
+for scenario in success busy busy-tcp existing wizard mismatch firewall certbot start timers unhealthy \
     caddy caddy-busy caddy-other caddy-missing caddy-shared caddy-inactive \
-    caddy-race caddy-existing caddy-table caddy-ss-error; do
+    caddy-race caddy-existing caddy-table caddy-ss-error caddy-no-pid caddy-unit-race; do
     echo "Install flow: $scenario"
     unshare -Urmn --propagation private env -i PATH=/usr/bin:/bin CASE="$scenario" bash -eu -o pipefail <<'NS'
 for dir in /run /var /etc /opt /tmp; do mount -t tmpfs tmpfs "$dir"; done
@@ -24,7 +24,14 @@ name=${0##*/}
 echo "$name $*" >>/run/events
 case "$name:$1" in
     systemctl:is-active) [[ $CASE != caddy-inactive ]] ;;
-    systemctl:show) if [[ $3 == MainPID ]]; then echo 123; else echo not-found; fi ;;
+    systemctl:show)
+        if [[ $3 == MainPID ]]; then
+            if [[ $CASE == caddy-no-pid ]]; then echo 0; else echo 123; fi
+        elif [[ $CASE == caddy-unit-race ]] && grep -q '^dependencies.sh' /run/events; then
+            echo loaded
+        else
+            echo not-found
+        fi ;;
     systemctl:enable) if [[ $2 == --now && $CASE == timers ]]; then exit 1; fi ;;
     systemctl:start) [[ $CASE != start ]] ;;
     systemctl:disable|systemctl:daemon-reload) ;;
@@ -41,7 +48,7 @@ case "$name:$1" in
             echo 'users:(("caddy",pid=123,fd=8))'
         elif [[ $CASE == caddy-busy ]] || { [[ $CASE == caddy-race ]] && grep -q '^dependencies.sh' /run/events; }; then
             echo occupied
-        elif [[ $CASE == busy && $2 == -lun ]]; then
+        elif [[ ($CASE == busy && $2 == -lun) || ($CASE == busy-tcp && $2 == -ltn) ]]; then
             echo occupied
         fi ;;
     nft:list) echo 'table inet host'
@@ -122,12 +129,16 @@ temporary-test-value' >/run/output 2>&1 || result=$?
         if [[ $CASE == caddy-race ]]; then
             grep -q '^dependencies.sh' /run/events
             grep -q 'Required local TCP port occupied' /run/output
+        elif [[ $CASE == caddy-unit-race ]]; then
+            grep -q '^dependencies.sh' /run/events
+            grep -q 'Existing endpoint unit' /run/output
         elif grep -q '^dependencies.sh' /run/events; then exit 1; fi
+        if [[ $CASE == caddy-no-pid ]]; then grep -q 'Missing Caddy PID' /run/output; fi
     fi
     exit 0
 fi
 make install <<<vpn.example >/run/output 2>&1 || result=$?
-if [[ $CASE == busy || $CASE == existing ]]; then
+if [[ $CASE == busy || $CASE == busy-tcp || $CASE == existing ]]; then
     if grep -q '^dependencies.sh' /run/events; then exit 1; fi
 fi
 timers='tt-firewall-watch.timer tt-update.timer tt-cert-reconcile.timer'
@@ -160,7 +171,7 @@ else
     test "$result" != 0
     if grep -Fxq 'INSTALL OK' /run/output || grep -Fxq 'systemctl enable trusttunnel.service' /run/events; then exit 1; fi
     case "$CASE" in
-        busy) grep -Fq 'Required port occupied' /run/output ;;
+        busy|busy-tcp) grep -Fq 'Required port occupied' /run/output ;;
         existing) grep -Fq 'Existing inet tt_filter' /run/output ;;
         wizard) grep -Fxq wizard /run/events; test ! -f /etc/tt-server/firewall.json ;;
         mismatch) grep -Fq 'Wizard hostname differs' /run/output ;;
