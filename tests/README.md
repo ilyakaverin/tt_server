@@ -122,3 +122,9 @@ The isolated ACME workflow downloads Pebble v2.10.3 as a test-only CA, builds th
 For certificate publication the ACME fixture performs two explicit issuances against Pebble, verifies the real service group's access and the denial of access to the Certbot key, Caddy state and backups, and checks mismatch rejection. A simulated readiness failure exercises directory rollback with real files. The service manager calls are mocked. This does not exercise scheduled renewal.
 
 The renewal phase forces Certbot renewal against Pebble, invokes the deploy hook with a simulated inactive endpoint and compares both deployed files with the renewed lineage. Caddy automatically rotates a short-lived internal certificate. The pinned tproxy-server test package uses a local echo backend. The client verifies fresh HTTPS connections and echoes on a single WebSocket until both renewals are observed. This does not cover live Telegram traffic or production SNI routing.
+
+## Shared gateway in the L4 job
+
+The workflow passes the synthetic keys, Caddy and HTTP/2 probe from the earlier smoke test to gateway.sh in a private runner directory. Run only on a disposable runner. The script starts three network namespaces with no Internet route. Only the server namespace has a route to the origin alias 192.0.0.9, assigned to the observer's loopback. The endpoint rejects documentation destinations with its default private-network policy. Keep that policy enabled. Never run the origin or client probes against an external network.
+
+The official SOCKS client sends TCP, UDP echo and a DNS query to the observer through the rendered L4 gateway. The observer checks the source IP of each flow. The pinned relay fixture verifies a single WebSocket across the checks using a local echo backend. The test checks the server-side client-facing IPv4 address for closed TCP ports 8080, 8443 and 8444. This covers neither public reachability nor system-wide DNS routing.
