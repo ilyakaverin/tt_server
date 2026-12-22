@@ -28,7 +28,12 @@ sudo chown root:trusttunnel /opt/trusttunnel/certs/{cert,key}.pem
 sudo chmod 640 /opt/trusttunnel/certs/{cert,key}.pem
 # The privileged ExecStartPre must also enter the test namespace, even if
 # systemd skips the unit sandbox for commands prefixed with "+".
-sudo sed -i '/^exec \/usr\/bin\/python3/i if [ "$(readlink /proc/self/ns/net)" != "$(readlink /proc/1/ns/net)" ]; then :; else exec ip netns exec tt-lab /bin/sh "$0" "$@"; fi' /opt/tt-server/scripts/firewall-ready.sh
+sudo tee /opt/tt-server/scripts/firewall-ready.sh >/dev/null <<'GATE'
+#!/bin/sh
+set -eu
+cd /opt/tt-server
+exec ip netns exec tt-lab /usr/bin/python3 -m lib.firewall_ready "$@"
+GATE
 for unit in trusttunnel.service tt-firewall-watch.service; do
     sed '/^\[Service\]/a NetworkNamespacePath=/run/netns/tt-lab' "systemd/$unit" |
         sudo tee "/etc/systemd/system/$unit" >/dev/null
@@ -37,7 +42,7 @@ sudo install -m 644 systemd/tt-firewall-{watch.timer,stop.service} /etc/systemd/
 sudo systemctl daemon-reload
 cleanup() {
     sudo systemctl stop tt-firewall-watch.timer trusttunnel.service || true
-    if [[ -n ${front:-} ]]; then sudo ip netns pids tt-lab | xargs -r sudo kill || true; fi
+    sudo ip netns pids tt-lab | xargs -r sudo kill || true
 }
 trap cleanup EXIT
 trap 'sudo journalctl -u tt-firewall-watch -u tt-firewall-stop -n 25 --no-pager' ERR
@@ -61,26 +66,29 @@ user=("${lab[@]}" setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups e
       HOME="$PWD" XDG_CONFIG_HOME="$PWD/config" XDG_DATA_HOME="$PWD/data" ACME_EMAIL=admin@example.test)
 "${user[@]}" ./caddy run --config Caddyfile >watch-front.log 2>&1 &
 front=$!
-for i in {1..100}; do
+for _ in {1..100}; do
     if "${lab[@]}" ss -Hltn | grep -q ':443 '; then break; fi
     sleep .05
 done
 "${user[@]}" ./probe 127.0.0.1:443 <password
 "${user[@]}" TT_GATEWAY_TEST=1 ./relay-test -test.v -test.run '^TestRenewalContinuity$' >watch-relay.log 2>&1 &
 monitor=$!
-for i in {1..100}; do
+for _ in {1..100}; do
     if grep -q 'RELAY READY' watch-relay.log; then break; fi
     sleep .05
 done
 grep -q 'RELAY READY' watch-relay.log
-sudo systemctl start tt-firewall-watch.service
+sudo systemctl start tt-firewall-watch.timer
+for _ in {1..100}; do
+    if sudo journalctl -u tt-firewall-watch -o cat | grep -Fxq 'FIREWALL READY'; then break; fi
+    sleep .1
+done
 sudo systemctl is-active --quiet trusttunnel.service
 sudo journalctl -u tt-firewall-watch -o cat | grep -Fx 'FIREWALL READY'
 "${lab[@]}" nft list table inet tt_filter >/dev/null
 started=$SECONDS
-sudo systemctl start tt-firewall-watch.timer
 "${lab[@]}" nft delete table inet tt_filter
-for i in {1..90}; do
+for _ in {1..90}; do
     if [[ $(systemctl show -p ActiveState --value trusttunnel.service) == inactive ]]; then break; fi
     sleep .5
 done
