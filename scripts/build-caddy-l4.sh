@@ -14,6 +14,7 @@ for dir in first second; do
         cd "$dir"
         export GOCACHE="$PWD-cache" GOMODCACHE="$PWD-modules"
         python3 -c 'from caddy_l4 import build; build()'
+        head -n 3 "$root/config/caddy-l4.sha256" | sha256sum --strict -c -
         go version -m caddy > versions.txt
         grep -F $'dep\tgithub.com/caddyserver/caddy/v2\tv2.11.4\t' versions.txt
         grep -F $'dep\tgithub.com/mholt/caddy-l4\tv0.1.2\t' versions.txt
@@ -24,6 +25,7 @@ for dir in first second; do
         done
         sha256sum caddy go.mod go.sum modules.txt > SHA256SUMS
         cat SHA256SUMS
+        cmp SHA256SUMS "$root/config/caddy-l4.sha256"
     )
 done
 for file in caddy go.mod go.sum modules.txt; do
