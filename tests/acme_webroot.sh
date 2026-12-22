@@ -64,13 +64,18 @@ PY
 for path in / /private.txt /.well-known/acme-challenge/unknown; do
     test "$(curl -sS -o /dev/null -w '%{http_code}' "http://vpn.test$path")" = 404
 done
-REQUESTS_CA_BUNDLE="$work/ca.pem" python3 -B - <<'PY'
+curl -fsS --cacert ca.pem https://127.0.0.1:15000/roots/0 > test-root.pem
+REQUESTS_CA_BUNDLE="$work/ca.pem" SSL_CERT_FILE="$work/test-root.pem" python3 -B - <<'PY'
 import subprocess
 from lib.acme_webroot import certbot_args
-subprocess.run(certbot_args("vpn.test") + [
-    "--server", "https://127.0.0.1:14000/dir", "--non-interactive", "--agree-tos",
-    "--register-unsafely-without-email", "--work-dir", "work", "--logs-dir", "logs"],
-    check=True, timeout=90)
+from tests.acme_pair import exercise
+def issue(*extra):
+    subprocess.run(certbot_args("vpn.test") + [
+        "--server", "https://127.0.0.1:14000/dir", "--non-interactive", "--agree-tos",
+        "--register-unsafely-without-email", "--work-dir", "work", "--logs-dir", "logs",
+        *extra], check=True, timeout=90)
+issue()
+exercise(lambda: issue("--force-renewal"))
 PY
 openssl x509 -in /etc/letsencrypt/live/vpn.test/cert.pem -noout -checkhost vpn.test | grep -F 'does match'
 grep -Eq '^authenticator *= *webroot$' /etc/letsencrypt/renewal/vpn.test.conf
