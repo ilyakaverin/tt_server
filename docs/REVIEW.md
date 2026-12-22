@@ -531,3 +531,7 @@ At 0edcd1a the [ACME job](https://github.com/ilyakaverin/tt_server/actions/runs/
 ### 2026-12-22 — 3.2 certificate pair deployment
 
 After correcting a single-GID fixture, all 110 Python tests passed locally. The [final ACME job](https://github.com/ilyakaverin/tt_server/actions/runs/51022733908/job/157526599955) passed 15 selected tests, two Pebble issuances, access checks under real user accounts, mismatched key rejection, rollback, retry and unchanged deployment. Directory exchange used the runner filesystem. Service state, stop, start and readiness were mocked. No live service recovery, scheduled renewal or power loss test.
+
+### 2026-12-22 — 3.3 renewal continuity
+
+The initial fixture hit its one-second WebSocket idle deadline. With a ten-second LongPoll period in the test server, [1b441ef](https://github.com/ilyakaverin/tt_server/actions/runs/51024545498/job/157532723193) passed 59 fresh HTTPS checks and 59 echoes on one WebSocket through automatic Caddy internal leaf rotation and forced Certbot renewal against Pebble. The changed VPN certificate and key matched the renewed lineage after the hook. Caddy kept its PID. The endpoint was mocked inactive. Scheduled renewal, live Telegram and production routing remain untested.
