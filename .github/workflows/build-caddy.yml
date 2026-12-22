@@ -11,6 +11,7 @@ on:
       - templates/caddy-http01.caddy
       - lib/caddy_routes.py
       - tests/check_caddy_routes.py
+      - tests/caddy_rollback.sh
 permissions:
   contents: read
 jobs:
@@ -27,6 +28,7 @@ jobs:
           cache: false
       - run: bash scripts/build-caddy-l4.sh
       - run: PYTHONPATH=. python3 -B tests/check_caddy_routes.py caddy-build/first/caddy
+      - run: timeout 120 bash tests/caddy_rollback.sh
       - uses: actions/upload-artifact@v4
         with:
           name: caddy-l4-linux-amd64
