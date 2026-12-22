@@ -20,6 +20,8 @@ func TestRenewalContinuity(t *testing.T) {
 	backend := startEchoBackend(t)
 	app, _ := newConfiguredTestServer(t, backend, func(c *config.Config) {
 		c.Profiles[0].CarrierMode = config.CarrierWebSocket
+		// Upstream tests use 500 ms. Two periods must exceed the echo interval.
+		c.Timeouts.LongPoll = config.Duration(10 * time.Second)
 	})
 	defer app.Shutdown()
 	listener, err := net.Listen("tcp", "127.0.0.1:18080")
