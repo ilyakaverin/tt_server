@@ -561,3 +561,25 @@ The first run rejected the documentation-range destination. The [passing job](ht
 The initial workflow stopped on SC2034. The [corrected Ubuntu job](https://github.com/ilyakaverin/tt_server/actions/runs/51192914909/job/158116303058) passed 24 egress cases for the Caddy layout across three UIDs, IPv4/IPv6, TCP/UDP and allowed/blocked destinations. The local reply exception, UDP denial and unchanged unrelated table passed. The separate standalone reply suite passed 12 cases.
 
 On the disposable VM the real systemd timer first verified the table. Removing it in the isolated namespace produced a watchdog failure and automatic endpoint stop after 30 seconds. TCP 8443 was gone. One relay WebSocket delivered 34 echoes including a post-stop check. Test unit copies used NetworkNamespacePath and a namespace-aware startup gate. This demonstrates delayed shutdown, with no guarantee of filtering during the gap. There was no live Telegram, production VPS, reboot or packet-loss measurement.
+
+### 2026-12-23 — 5.4 lifecycle and idle measurements
+
+The first boot attempt timed out after the baseline HTTPS response. The [successful job at 1394667](https://github.com/ilyakaverin/tt_server/actions/runs/51198584291/job/158135564613) used journal output and disabled the serial login prompt. QEMU/KVM ran Ubuntu 24.04 with two vCPUs, 2 GiB and no NIC. The guest used a local HTTP responder in place of Telegram and synthetic TLS leaves. Each gateway check covered relay HTTPS, endpoint listener identity, firewall verification, VPN leaf and h2 on TCP 443, and an active watchdog timer.
+
+| Test | Result | Scope |
+| --- | --- | --- |
+| Renewal | [Separate ACME run](https://github.com/ilyakaverin/tt_server/actions/runs/51191357447/job/158110955832) passed forced Certbot renewal and Caddy internal rotation during 56 echoes. The VM deployed a second synthetic pair to an active endpoint and verified the served leaf. | No public CA, scheduled Certbot run or established VPN session continuity test. |
+| Caddy restart | Both routes and filter checks recovered. | Fresh connections only. |
+| Endpoint restart | Both routes and filter checks recovered. | No reconnection timing. |
+| Guest reboot | Boot ID changed. Both routes, persistent filter restoration and timer checks passed. | One guest reboot with no external network. |
+| Operational rollback | Stopped and disabled VPN and watchdog timer. Restored stock binary and Caddyfile, matched hashes, validated and recovered relay HTTPS. Removed the test filter and verified no TCP listeners on 8443 or 8444. | Staged files and account left intact. No timed rollback, SSH recovery or VPS changes. |
+
+Idle samples used 10 seconds of per-service cgroup CPU time as a percentage of one vCPU and a final main-process proportional set size (PSS). No synthetic load. These are individual observations, not capacity estimates.
+
+| Process | PSS KiB | CPU % |
+| --- | ---: | ---: |
+| Stock Caddy | 49324 | 0.018 |
+| Caddy L4 | 49856 | 0.020 |
+| TrustTunnel | 11028 | 0.000 |
+
+The shared configuration added 11560 KiB (11.29 MiB) across these main processes. The measured CPU delta was 0.002 percentage points. Rounding and short sampling limit interpretation. Background jobs, production traffic, real lists and the Telegram backend are outside the comparison.

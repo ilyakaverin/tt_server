@@ -134,3 +134,7 @@ The official SOCKS client sends TCP, UDP echo and a DNS query to the observer th
 The L4 workflow runs gateway_watch.sh only on a fresh GitHub-hosted Ubuntu VM after gateway.sh. It creates a dedicated user, installs temporary copies of project units and places the endpoint and watchdog in a named network namespace. The privileged startup gate explicitly enters the same namespace. The VM is discarded afterwards. Never run this script on a working server.
 
 The test waits for a successful timer check, deletes only the isolated tt_filter table, and requires a failed watchdog, a successful stop job, an inactive endpoint and no listener on 8443. The relay fixture must keep its WebSocket and return another echo. The elapsed time is one sample. See the [security notes](../docs/SECURITY.md#detection-window-after-filter-loss).
+
+## Offline lifecycle guest
+
+The reproducible build workflow uses lifecycle_vm.sh on a disposable GitHub runner. It creates a fresh Ubuntu 24.04 disk and boots QEMU without a NIC or shared host mount. The guest-only lifecycle_guest.sh installs the fixture services inside that disk, replaces test certificates, samples idle usage, restarts services, reboots the guest and restores stock HTTPS. Never run this guest script directly on a host. The [review journal](../docs/REVIEW.md) separates guest checks from the network and ACME tests.
