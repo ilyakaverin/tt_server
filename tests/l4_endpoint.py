@@ -81,6 +81,10 @@ func main() {
 }
 ''')
     subprocess.run(["go", "build", "-o", "probe", "probe.go"], check=True)
+    if target := os.environ.get("TT_GATEWAY_DIR"):
+        import shutil
+        for name in ("probe", "caddy", "vpn.test.crt", "vpn.test.key"):
+            shutil.copy(name, target)
     processes = []
     try:
         for args, listener in [([endpoint, "vpn.toml", "hosts.toml"], port),

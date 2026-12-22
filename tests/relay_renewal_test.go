@@ -24,11 +24,21 @@ func TestRenewalContinuity(t *testing.T) {
 		c.Timeouts.LongPoll = config.Duration(10 * time.Second)
 	})
 	defer app.Shutdown()
-	listener, err := net.Listen("tcp", "127.0.0.1:18080")
+	gateway := os.Getenv("TT_GATEWAY_TEST") == "1"
+	address := "127.0.0.1:18080"
+	if gateway {
+		address = "127.0.0.1:8080"
+	}
+	listener, err := net.Listen("tcp", address)
 	if err != nil {
 		t.Fatal(err)
 	}
-	server := http.Server{Handler: app.Handler(), ReadHeaderTimeout: 3 * time.Second}
+	mux := http.NewServeMux()
+	mux.Handle("/api/", app.Handler())
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("relay-ok"))
+	})
+	server := http.Server{Handler: mux, ReadHeaderTimeout: 3 * time.Second}
 	go server.Serve(listener)
 	defer server.Close()
 
@@ -97,6 +107,10 @@ func TestRenewalContinuity(t *testing.T) {
 		}
 		if i == 0 {
 			t.Log("RELAY READY")
+		}
+		if _, err := os.Stat("checked"); gateway && err == nil && i > 0 {
+			t.Logf("PASS: shared gateway, %d echoes on one WebSocket", i+1)
+			return
 		}
 		if _, err := os.Stat("vpn-renewed"); err == nil && !bytes.Equal(first, leaf) {
 			t.Logf("PASS: relay certificate rotated, %d HTTPS checks and echoes on one WebSocket", i+1)

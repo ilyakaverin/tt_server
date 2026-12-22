@@ -10,6 +10,12 @@ on:
       - tests/caddy_l4.py
       - tests/l4_endpoint.py
       - tests/l4_coexist.py
+      - tests/gateway.py
+      - tests/gateway.sh
+      - tests/relay_renewal_test.go
+      - lib/caddy_routes.py
+      - templates/Caddyfile.l4.in
+      - templates/caddy-http01.caddy
       - scripts/install-endpoint.sh
       - config/trusttunnel.sha256
       - .github/workflows/caddy-l4.yml
@@ -48,4 +54,15 @@ jobs:
           GOTOOLCHAIN: local
           RELAY_SOURCE: ${{ github.workspace }}/relay
           TT_TEST_ENDPOINT: ${{ runner.temp }}/endpoint/trusttunnel_endpoint
-        run: python3 -B tests/caddy_l4.py
+          TT_GATEWAY_DIR: ${{ runner.temp }}/gateway
+        run: |
+          mkdir -m 700 "$TT_GATEWAY_DIR"
+          python3 -B tests/caddy_l4.py
+      - name: Simultaneous relay and VPN traffic in isolated namespaces
+        run: |
+          work="$RUNNER_TEMP/gateway"
+          cp tests/relay_renewal_test.go relay/internal/server/
+          (cd relay && go test -c -o "$work/relay-test" ./internal/server)
+          cp "$TT_TEST_CLIENT" "$work/client"
+          cp "$RUNNER_TEMP/endpoint/trusttunnel_endpoint" "$work/endpoint"
+          timeout 90 bash tests/gateway.sh "$work"
