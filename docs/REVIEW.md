@@ -595,3 +595,15 @@ A transient systemd timer drove the recovery script against disposable copies. A
 ### 2026-12-23 — 6.1 DNS preflight
 
 The selected VPN hostname differs from the active relay hostname and passed the installer network check. Three resolvers returned one matching IPv4 address each and no IPv6 records. The owner reconfirmed console access. Only one SSH transport was observed. No certificate request or service change.
+
+### 2026-12-23 — 6.2
+
+Staging passed, including profile validation, restricted ownership, active services and unchanged invocation IDs. The owner accepted a possible brief relay reconnect for HTTP-01 and authorized Certbot registration. One SSH transport observed.
+
+### 2026-12-23 — 6.2
+
+Caddy reloaded via SIGUSR1 with unchanged PID, relay leaf and HTTP 200. Webroot issuance and restricted pair deployment passed. Renewal hook installed and Certbot timer active. No L4 cutover.
+
+### 2026-12-23 — 6.2
+
+Initial lists passed a separate network namespace load. The live UID filter preserved stateless IPv4, IPv6 and relay rules. The endpoint listened only on IPv4 loopback. The served leaf, h2, authenticated check (200), incorrect and missing credentials (407 each) passed. Three timer checks succeeded. No public VPN listener or endpoint boot enablement. The existing recovery timer remains armed.
