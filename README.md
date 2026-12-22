@@ -161,3 +161,7 @@ Certificate age is checked only when a new pair is deployed. An unchanged reconc
 IP filtering is not complete domain/service filtering and does not provide direct-routing fallback. Shared CDN addresses may cause overblocking or missed destinations. The watchdog is reactive, not an instantaneous fail-closed mechanism. Clean installation across supported releases, broader protocol testing, base host firewall, stronger runtime isolation, automatic core upgrade, automated restore and renewal/update failure testing remain pending.
 
 See [architecture](docs/ARCHITECTURE.md), [security](docs/SECURITY.md) and [review journal](docs/REVIEW.md).
+
+### Caddy certificate deployment
+
+The certificate hook supports a first VPN pair and replacement on the staged local layout. See [permissions](docs/SECURITY.md#caddy-mode-certificate-boundary), [deployment behavior](docs/ARCHITECTURE.md#caddy-mode-certificate-deployment) and [interruption recovery](docs/INSTALL_RECOVERY.md#interrupted-caddy-certificate-deployment). Staging does not register a renewal hook or activate services.

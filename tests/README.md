@@ -118,3 +118,5 @@ The L4 job checks the real local listener and TLS probe on the isolated frontend
 ## HTTP-01 integration
 
 The isolated ACME workflow downloads Pebble v2.10.3 as a test-only CA, builds the L4-enabled Caddy and installs Certbot on an ephemeral runner. The issuance step runs with only loopback in a private network namespace and temporary mounts for hostname resolution, the webroot and Certbot state. The relay uses Caddy internal TLS. The test verifies a VPN challenge and certificate, rejects non-challenge paths, checks cleanup and compares the relay certificate and Caddy PID before and after issuance. It does not contact a public CA or test renewal.
+
+For certificate publication the ACME fixture performs two explicit issuances against Pebble, verifies the real service group's access and the denial of access to the Certbot key, Caddy state and backups, and checks mismatch rejection. A simulated readiness failure exercises directory rollback with real files. The service manager calls are mocked. This does not exercise scheduled renewal.

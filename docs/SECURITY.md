@@ -10,7 +10,7 @@ The installer checks the official 1.3.1 archive and commit-pinned installation s
 
 Restrict configuration, certificate and credential permissions. Backups contain secrets, are local and unencrypted; store any exported copies securely. Automated restoration is pending.
 
-Updates validate candidates and retain last-good state on failures where recovery succeeds. Kernel and disk changes are not jointly atomic. Certificate replacement and rollback are not crash-atomic. Actual failure recovery and scheduled production renewal require further testing.
+Updates validate candidates and retain last-good state on failures where recovery succeeds. Kernel and disk changes are not jointly atomic. Standalone certificate deployment replaces two files separately. The Caddy mode exchanges a complete directory, but filesystem publication and service restart remain separate operations. Actual failure recovery and scheduled production renewal require further testing.
 
 Local doctor checks do not prove external availability or complete destination coverage.
 
@@ -54,3 +54,9 @@ The shared lock helper checks /run/tt-server (root, 0700) and its individual loc
 The upstream endpoint can accept a loopback listener without credentials. Caddy exposes that listener to external users. Staging requires a client. Keep certificate verification enabled on clients. Protect credentials.toml as plaintext and restrict membership of the service group. The service startup gate validates the managed port 8443, loopback listener, HTTP/2 only, fixed credentials file, nonempty client list and forwarding policy before filter activation. The standalone port 443 requires the original wildcard IPv4 listener. Configuration is root-managed. Concurrent administrative edits between checks and startup remain possible. Stop the service before editing. A direct invocation of the binary bypasses the systemd gate.
 
 Caddy mode reserves port 8443 for the local endpoint. Keep loopback connection tracking enabled. The reply exception matches the local TCP flow, not the identity of the connecting process. Any local process can attempt authentication. Outbound destination filtering applies only to sockets owned by the dedicated UID. A missing filter can allow traffic until the watchdog detects it and the stop job runs.
+
+## Caddy-mode certificate boundary
+
+Use a dedicated Certbot lineage for the configured VPN hostname. Keep Certbot archives, Caddy storage and private backups inaccessible to the service account. Only the deployed VPN pair belongs in /opt/trusttunnel/certs. Both regular files must be owned by root:trusttunnel with mode 0640, the directory 0750. Restrict group membership and audit inherited ACLs separately. Never grant the endpoint access to other TLS keys.
+
+The deploy hook expects standard numbered fullchain and privkey files under the matching Certbot archive. It validates the hostname, server chain, key correspondence and at least seven days of remaining certificate validity. Doctor warns earlier at 21 days. Keep privileged edits and service management serialized with deployment. The certificate lock coordinates project jobs but cannot prevent an independent administrator changing state.

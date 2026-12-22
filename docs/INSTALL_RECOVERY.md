@@ -43,3 +43,9 @@ Caddy staging can leave a private .tt-unpack.* directory after interruption, a p
 Caddy staging also creates the storage directories and firewall.json. This file alone does not mean the filter is active. Preserve unrelated tables and lists. Before a fresh retry, quarantine only files known to be from the interrupted staging attempt, including its firewall.json.
 
 After [Caddy staging](INSTALL_CADDY.md), verify the original Caddy service and relay independently. The target never replaces the Caddy binary or its configuration. If either changed, investigate separately before retrying. Do not run the relay installer as a rollback procedure. It can replace an L4-enabled binary with stock Caddy. A later live cutover requires a separate, tested rollback procedure.
+
+### Interrupted Caddy certificate deployment
+
+Wait for the certificate job to finish. Check the service state and the last deployment result before retrying. A crash can leave a private .pair-* staging directory or a stopped endpoint. Do not select a pair by timestamp alone. Preserve the active directory and the private cert-* backups. Never print key contents. A normal failed readiness check triggers an attempted exchange back to the old pair. A failed stop, exchange or restart can require manual recovery.
+
+For recovery on an already provisioned endpoint, keep it stopped and prevent concurrent certificate jobs. Validate the candidate chain, hostname, dates and key match before restoring a complete pair. Use the documented root:trusttunnel permissions. Verify the configured listener and firewall before resuming service, then check the served certificate. An unchanged pair does not start a stopped endpoint. Keep a staging-only host stopped. Do not change relay keys or restart Caddy.

@@ -40,3 +40,9 @@ Certificate and archive cleanup share the certificate lock. Grace periods use di
 ## Local Caddy filter
 
 The managed port in firewall.json selects the filter layout for activation, live comparison and recovery. Caddy staging stores port 8443 alongside the default interface and its addresses for drift checks and feed validation. This mode has only an output chain. TCP replies from 127.0.0.1:8443 to 127.0.0.1 on lo require both the service UID and conntrack reply direction. No ingress mark is set or trusted. The existing UID destination drops follow the exception. Set updates retain the chains. The existing watchdog failure action targets only trusttunnel.service.
+
+## Caddy-mode certificate deployment
+
+The certificate hook selects the local layout from the managed port. It can populate an empty certs directory while the endpoint is stopped. A changed pair gets a private backup under /var/backups/tt-server before any service stop. A verified unchanged pair skips service operations. Only an initially active endpoint is stopped and restarted. If local readiness fails, deployment attempts to stop the endpoint, restore the previous pair and check readiness again. The original deployment still reports failure.
+
+Linux renameat2 with RENAME_EXCHANGE swaps two directories on one filesystem. Python calls libc through standard-library ctypes because os.replace cannot replace a nonempty directory. Unsupported filesystems fail without a two-file fallback. Caddy and its relay are outside this service lifecycle. Hook registration and renewal testing are separate from staging.

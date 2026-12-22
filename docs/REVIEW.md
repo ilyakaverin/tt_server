@@ -527,3 +527,7 @@ Checked local Markdown links and section anchors across nine documents, Bash syn
 ### 2026-12-22 — 3.1 Certbot webroot
 
 At 0edcd1a the [ACME job](https://github.com/ilyakaverin/tt_server/actions/runs/51020995583/job/157520680329) passed local HTTP-01 on TCP 80 against Pebble, certificate hostname and webroot authenticator checks, challenge cleanup, and before/after relay HTTPS checks with the same Caddy PID and leaf fingerprint. The [Ubuntu job](https://github.com/ilyakaverin/tt_server/actions/runs/51020995443/job/157520680522) passed 104 Python tests and the existing shell and network checks. The relay was a synthetic site with Caddy internal TLS. Public issuance, uninterrupted traffic, key deployment and renewal remain unverified.
+
+### 2026-12-22 — 3.2 certificate pair deployment
+
+After correcting a single-GID fixture, all 110 Python tests passed locally. The [final ACME job](https://github.com/ilyakaverin/tt_server/actions/runs/51022733908/job/157526599955) passed 15 selected tests, two Pebble issuances, access checks under real user accounts, mismatched key rejection, rollback, retry and unchanged deployment. Directory exchange used the runner filesystem. Service state, stop, start and readiness were mocked. No live service recovery, scheduled renewal or power loss test.
