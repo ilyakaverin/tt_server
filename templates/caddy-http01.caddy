@@ -1,0 +1,14 @@
+# Import at top level with the dedicated VPN hostname as the sole argument.
+http://{args[0]} {
+    @token {
+        method GET HEAD
+        path_regexp tt_token ^/\.well-known/acme-challenge/[A-Za-z0-9_-]+$
+    }
+    handle @token {
+        root * /srv/tt-acme
+        file_server
+    }
+    handle {
+        respond 404
+    }
+}

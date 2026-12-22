@@ -1,0 +1,35 @@
+name: Isolated VPN HTTP-01
+on:
+  push:
+    branches: [feature/caddy-l4-integration]
+    paths:
+      - .github/workflows/acme.yml
+      - templates/caddy-http01.caddy
+      - lib/acme_webroot.py
+      - tests/acme_webroot.sh
+      - tests/caddy_l4.py
+permissions:
+  contents: read
+jobs:
+  webroot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.5'
+          cache: false
+      - name: Prepare CI-only ACME server and Caddy L4
+        run: |
+          shellcheck tests/acme_webroot.sh
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends certbot
+          sudo mkdir -p /etc/letsencrypt
+          GOBIN="$RUNNER_TEMP" go install github.com/letsencrypt/pebble/v2/cmd/pebble@v2.10.3
+          mkdir "$RUNNER_TEMP/build"
+          PYTHONPATH="$PWD" python3 -B -c 'import os, tests.caddy_l4 as l4; os.chdir(os.environ["RUNNER_TEMP"] + "/build"); l4.build()'
+      - name: Issue locally and verify relay HTTPS
+        run: sudo bash tests/acme_webroot.sh "$RUNNER_TEMP/build/caddy" "$RUNNER_TEMP/pebble"
