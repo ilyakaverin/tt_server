@@ -12,7 +12,7 @@ for dir in first second; do
     mkdir "$dir"
     (
         cd "$dir"
-        export GOCACHE="$PWD/cache" GOMODCACHE="$PWD/modules"
+        export GOCACHE="$PWD-cache" GOMODCACHE="$PWD-modules"
         python3 -c 'from caddy_l4 import build; build()'
         go version -m caddy > versions.txt
         grep -F $'dep\tgithub.com/caddyserver/caddy/v2\tv2.11.4\t' versions.txt
