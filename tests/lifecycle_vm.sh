@@ -6,8 +6,8 @@ work=$(mktemp -d)
 root="$work/root"
 sudo apt-get update -qq
 sudo apt-get install -y --no-install-recommends debootstrap qemu-system-x86 acl
-sudo debootstrap --variant=minbase --include=systemd-sysv,linux-image-virtual,initramfs-tools,kmod,python3,openssl,curl,iproute2,nftables,ca-certificates \
-    noble "$root" https://archive.ubuntu.com/ubuntu/ >"$work/bootstrap.log" 2>&1 || {
+{ sudo debootstrap --variant=minbase --include=systemd-sysv,linux-image-virtual,initramfs-tools,kmod,python3,openssl,curl,iproute2,nftables,ca-certificates \
+    noble "$root" https://archive.ubuntu.com/ubuntu/; } >"$work/bootstrap.log" 2>&1 || {
     tail -25 "$work/bootstrap.log"
     sudo tail -20 "$root/debootstrap/debootstrap.log"
     exit 1
@@ -21,17 +21,18 @@ sudo cp "$work/endpoint/trusttunnel_endpoint" "$root/opt/lab/endpoint"
 sudo tee "$root/etc/systemd/system/lab.service" >/dev/null <<'EOF'
 [Unit]
 After=network.target
+OnFailure=poweroff.target
 [Service]
 Type=oneshot
 WorkingDirectory=/opt/tt-server
 ExecStart=/bin/bash tests/lifecycle_guest.sh
-StandardOutput=tty
-StandardError=tty
-TTYPath=/dev/ttyS0
+StandardOutput=journal+console
+StandardError=journal+console
 TimeoutStartSec=10min
 [Install]
 WantedBy=multi-user.target
 EOF
+sudo systemctl --root="$root" mask serial-getty@ttyS0.service
 sudo systemctl --root="$root" enable lab.service
 sudo cp -L "$root"/boot/vmlinuz-* "$work/kernel"
 sudo cp -L "$root"/boot/initrd.img-* "$work/initrd"
@@ -45,8 +46,8 @@ if [[ -c /dev/kvm ]]; then
     accel=kvm
 fi
 echo "Guest acceleration: $accel"
-timeout 720 qemu-system-x86_64 -accel "$accel" -m 2048 -smp 2 -display none -serial stdio \
+timeout 420 qemu-system-x86_64 -accel "$accel" -m 2048 -smp 2 -display none -serial stdio \
     -monitor none -nic none -kernel kernel -initrd initrd -drive file=disk,format=raw,if=virtio \
     -append 'root=/dev/vda rw console=ttyS0 quiet systemd.show_status=false tt_disposable=1' |
-    tr -d '\r' | tee serial.log
-grep -Fx 'LAB PASS: reboot and rollback' serial.log
+    stdbuf -oL tr -d '\r' | tee serial.log
+grep -F 'LAB PASS: reboot and rollback' serial.log

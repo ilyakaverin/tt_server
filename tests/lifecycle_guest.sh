@@ -19,6 +19,7 @@ check_gateway() {
     systemctl is-active --quiet tt-firewall-watch.timer
 }
 sample() {
+    echo "LAB START: idle sample $1"
     python3 - "$@" <<'PY'
 import sys, time, subprocess
 from pathlib import Path

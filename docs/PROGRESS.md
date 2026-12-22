@@ -263,3 +263,7 @@ ShellCheck 0.9.0 обнаружил SC2034 в tests/gateway_watch.sh. Убран
 ### 2026-12-23 · 5.4 · жизненный цикл в QEMU
 
 В tests/lifecycle_vm.sh, tests/lifecycle_guest.sh и build-caddy.yml добавлена одноразовая Ubuntu 24.04 без сетевой карты. Запланированы две загрузки, рестарты, замена пары активного endpoint, замеры простоя и возврат штатного HTTPS. Синтаксис Bash проверен. Далее — CI, без перезагрузки VPS.
+
+### 2026-12-23 · 5.4 · вывод гостевой системы
+
+[Первый запуск](https://github.com/ilyakaverin/tt_server/actions/runs/51195071556/job/158123634632) подтвердил старт Ubuntu и штатный HTTPS. После приглашения входа в ttyS0 не было дальнейших сообщений до тайм-аута. В tests/lifecycle_vm.sh отключён гостевой serial-getty, добавлены journal+console и выключение при ошибке. Устранено предупреждение ShellCheck SC2024. В lifecycle_guest.sh отмечено начало замера. ShellCheck прошёл. Далее — повтор CI.
