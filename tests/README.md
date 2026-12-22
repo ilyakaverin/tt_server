@@ -24,7 +24,7 @@ unshare -Ur bash tests/runtime_locks.sh
 bash tests/nftables_ordering.sh
 ```
 
-These checks use stubs or temporary units. The ordering test inspects dependencies without restarting services.
+These checks use stubs or temporary units. The ordering test verifies all five project services and three timers with systemd-analyze, substitutes a harmless endpoint executable and a fixture nftables unit, and inspects dependencies without restarting services.
 
 The install flow test requires unprivileged user, mount and network namespaces. It runs the checkout’s Makefile and scripts/install.sh against temporary filesystems, with simulated package management, network checks, wizard, feeds, firewall, Certbot, systemd and doctor. It checks startup order, retries, refusal to overwrite an installation and cleanup requests on failure. It cannot establish that the real services start or stop on any target OS.
 
@@ -107,7 +107,7 @@ The coexistence workflow checks the pinned Linux CLI archive digest and runs the
 
 The Ubuntu 24.04 prerequisites workflow runs bootstrap only on a disposable GitHub runner. Where AppArmor restricts unprivileged user namespaces, the workflow grants userns to its temporary copy of unshare only and removes the profile on exit. This is a test prerequisite, not part of server installation.
 
-The ten Caddy install-flow cases use stubbed socket and systemd output. They cover staging, ownership conflicts, missing listeners, inactive service, a port race during package installation, existing state and socket inspection failure. Only the standalone scenarios reach the simulated wizard and service lifecycle.
+The twelve Caddy install-flow cases use stubbed socket and systemd output. They cover staging, ownership conflicts, missing listeners, inactive service, a missing main PID, port and unit races during package installation, existing state and socket inspection failure. The eleven standalone cases include separate TCP and UDP conflicts. Only the standalone scenarios reach the simulated wizard and service lifecycle.
 
 The Ubuntu job also installs the pinned binary on its disposable runner and checks that the dedicated account can read but cannot edit the staged profile. The L4 job uses the same profile generator, then supplies temporary test certificates. Neither step deploys the systemd unit or tests the production firewall.
 
