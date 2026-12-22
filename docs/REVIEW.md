@@ -591,3 +591,7 @@ The owner authorized preparation. All five relevant services were active. The ro
 ### 2026-12-23 — 6.1 timed rehearsal
 
 A transient systemd timer drove the recovery script against disposable copies. Approved hashes restored both files, unknown edits were rejected, service actions were simulated and the unchanged live pair took the no-op path. A separate one-hour live timer was armed with no candidate changes registered. Invocation identifiers for SSH, Caddy and both proxies stayed unchanged. Before mutation verify the timer, register reviewed candidates, cover any new service state and confirm the independent SSH path. No automated full firewall replay or reboot persistence.
+
+### 2026-12-23 — 6.1 DNS preflight
+
+The selected VPN hostname differs from the active relay hostname and passed the installer network check. Three resolvers returned one matching IPv4 address each and no IPv6 records. The owner reconfirmed console access. Only one SSH transport was observed. No certificate request or service change.
