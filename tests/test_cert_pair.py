@@ -18,7 +18,7 @@ class PairTests(unittest.TestCase):
         self.root.mkdir(mode=0o700)
         self.dest = self.root / "certs"
         self.dest.mkdir()
-        self.gid = os.getegid() or 65534
+        self.gid = os.getegid()
         os.chown(self.dest, os.geteuid(), self.gid)
         self.dest.chmod(0o750)
         self.backups = base / "backups"
@@ -32,8 +32,9 @@ class PairTests(unittest.TestCase):
             entry.write_text(stem)
             entry.chmod(0o600)
             (self.lineage / (stem + ".pem")).symlink_to(entry)
-        self.enterContext(patch.object(cert_pair.grp, "getgrnam",
-                                      return_value=SimpleNamespace(gr_gid=self.gid)))
+        # Single-ID user namespaces have no second mapped GID. The ACME job
+        # exercises the real trusttunnel group and cross-account permissions.
+        self.enterContext(patch.object(cert_pair, "service_gid", return_value=self.gid))
         self.active = self.enterContext(patch.object(cert_pair, "service_active", return_value=False))
         self.action = self.enterContext(patch.object(cert_pair, "action"))
         self.ready = self.enterContext(patch.object(cert_pair, "wait_ready"))
@@ -100,3 +101,10 @@ class PairTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "mismatch"):
             self.publish()
         self.action.assert_not_called()
+
+
+class DedicatedGroupTests(unittest.TestCase):
+    def test_reject_root_group(self):
+        with patch.object(cert_pair.grp, "getgrnam", return_value=SimpleNamespace(gr_gid=0)):
+            with self.assertRaisesRegex(ValueError, "dedicated"):
+                cert_pair.service_gid()

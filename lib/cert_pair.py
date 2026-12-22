@@ -23,7 +23,8 @@ def exchange(left, right):
     rename.argtypes = (ctypes.c_int, ctypes.c_char_p, ctypes.c_int,
                        ctypes.c_char_p, ctypes.c_uint)
     rename.restype = ctypes.c_int
-    if rename(-100, os.fsencode(left), -100, os.fsencode(right), 2):
+    at_fdcwd, rename_exchange = -100, 2
+    if rename(at_fdcwd, os.fsencode(left), at_fdcwd, os.fsencode(right), rename_exchange):
         error = ctypes.get_errno()
         raise OSError(error, os.strerror(error))
 
@@ -76,10 +77,15 @@ def copy_private(src, dst, gid, mode):
         os.fsync(stream.fileno())
 
 
-def publish(root, lineage, verify, backups=Path("/var/backups/tt-server")):
+def service_gid():
     gid = grp.getgrnam("trusttunnel").gr_gid
     if gid == 0:
         raise ValueError("dedicated endpoint group required")
+    return gid
+
+
+def publish(root, lineage, verify, backups=Path("/var/backups/tt-server")):
+    gid = service_gid()
     current = root / "certs"
     exists = check_target(root, gid)
     with tempfile.TemporaryDirectory(prefix=".pair-", dir=root) as tmp:
