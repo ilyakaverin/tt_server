@@ -583,3 +583,7 @@ Idle samples used 10 seconds of per-service cgroup CPU time as a percentage of o
 | TrustTunnel | 11028 | 0.000 |
 
 The shared configuration added 11560 KiB (11.29 MiB) across these main processes. The measured CPU delta was 0.002 percentage points. Rounding and short sampling limit interpretation. Background jobs, production traffic, real lists and the Telegram backend are outside the comparison.
+
+### 2026-12-23 — 6.1 preflight
+
+The owner authorized preparation. All five relevant services were active. The root-only local backup matched 29 source files and the running Caddy executable. Four network exports passed their stored digest checks. No firewall restore was attempted. The owner reported a second session. Server checks identified one authenticated SSH login and one SSH transport. Agent access is separate. No live switch.
