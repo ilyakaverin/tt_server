@@ -97,6 +97,7 @@ Run from /opt/tt-server as root.
 
 | Command | Purpose |
 | --- | --- |
+| make check-webroot | Prepare and probe the [local HTTP-01 route](docs/INSTALL_CADDY.md#optional-http-01-check-on-a-disposable-host) without certificate issuance |
 | make install-caddy | Prepare a local endpoint on a disposable Caddy host only |
 | make help | Available commands |
 | make check | Environment and tools |

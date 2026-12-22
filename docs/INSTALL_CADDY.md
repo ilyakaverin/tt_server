@@ -34,3 +34,15 @@ systemctl is-active caddy.service
 Run the commands in Bash. Expect root:trusttunnel 750 for the endpoint directory, root:trusttunnel 640 for the three configuration files and root:root 600 for firewall.json on a standard root installation. The local validator exits silently on success. The certificate directory is empty. The firewall file records intent only.
 
 **Stop here.** The target does not configure L4, provision certificates, activate lists, install units or start the VPN. Do not run the upstream wizard, copy the upstream service template, run `make website`, or follow the standalone install steps. Full diagnostics will report missing components at this stage. Continue only through the [remaining integration steps](CADDY_L4_PLAN.md).
+
+## Optional HTTP-01 check on a disposable host
+
+Use this check after staging, separately from activation. It does not request a certificate. Leave the existing relay site and its certificate automation in Caddy. Review the [HTTP-only template](../templates/caddy-http01.caddy). In the test Caddyfile, add a top-level import with the dedicated VPN hostname in place of the reserved example name.
+
+```caddyfile
+import /opt/tt-server/templates/caddy-http01.caddy vpn.example
+```
+
+Validate and load the test configuration on the disposable host. From the staged checkout run `make check-webroot` as root. The command checks the VPN domain against the default interface, creates the dedicated directory tree under /srv/tt-acme and reads back one random challenge over TCP 80 on loopback with the VPN Host header. It removes its probe on success or error. Do not put keys, profiles or site files in this webroot. Check that Caddy can traverse the path and read challenge files. Never relax permissions on an existing private directory to make this work.
+
+The template serves GET and HEAD for challenge tokens only. Other requests for the VPN hostname receive 404. The explicit HTTP scheme avoids enabling automatic HTTPS for the VPN hostname. A local pass cannot verify external DNS, IPv6 or provider firewall access. Production issuance, deployment and automatic renewal are separate steps. Do not run standalone Certbot or stop Caddy.

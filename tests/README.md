@@ -114,3 +114,7 @@ The Ubuntu job also installs the pinned binary on its disposable runner and chec
 In disposable namespaces, run firewall_egress.sh and firewall_guard.sh with argument 8443 for the Caddy layout or 443 for standalone. Each egress run covers three UIDs, two IP families, TCP and UDP and two destination classes. firewall_caddy.sh adds a synthetic loopback block to exercise the TCP reply exception and UDP denial, then compares a separate table before and after the test.
 
 The L4 job checks the real local listener and TLS probe on the isolated frontend port using the temporary CA. Unit tests cover PID mismatches, wildcard binds, unexpected UDP, certificate and ALPN mismatch, broken routing and watchdog restart handling. A live systemd deployment and off-host reachability require separate testing.
+
+## HTTP-01 integration
+
+The isolated ACME workflow downloads Pebble v2.10.3 as a test-only CA, builds the L4-enabled Caddy and installs Certbot on an ephemeral runner. The issuance step runs with only loopback in a private network namespace and temporary mounts for hostname resolution, the webroot and Certbot state. The relay uses Caddy internal TLS. The test verifies a VPN challenge and certificate, rejects non-challenge paths, checks cleanup and compares the relay certificate and Caddy PID before and after issuance. It does not contact a public CA or test renewal.

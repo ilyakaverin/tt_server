@@ -523,3 +523,7 @@ At c191c1c, [Ubuntu](https://github.com/ilyakaverin/tt_server/actions/runs/50919
 ### 2026-12-22 — 2.6 documentation review
 
 Checked local Markdown links and section anchors across nine documents, Bash syntax in the [staging guide](INSTALL_CADDY.md), and Make dry runs for install-caddy, status and doctor. [ADR 0002](adr/0002-caddy-l4.md) records the design and remaining integration gaps. Documentation only. No installation, certificate issuance, service changes or additional runtime tests.
+
+### 2026-12-22 — 3.1 Certbot webroot
+
+At 0edcd1a the [ACME job](https://github.com/ilyakaverin/tt_server/actions/runs/51020995583/job/157520680329) passed local HTTP-01 on TCP 80 against Pebble, certificate hostname and webroot authenticator checks, challenge cleanup, and before/after relay HTTPS checks with the same Caddy PID and leaf fingerprint. The [Ubuntu job](https://github.com/ilyakaverin/tt_server/actions/runs/51020995443/job/157520680522) passed 104 Python tests and the existing shell and network checks. The relay was a synthetic site with Caddy internal TLS. Public issuance, uninterrupted traffic, key deployment and renewal remain unverified.
