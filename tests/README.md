@@ -140,3 +140,11 @@ The test waits for a successful timer check, deletes only the isolated tt_filter
 ## Offline lifecycle guest
 
 The reproducible build workflow uses lifecycle_vm.sh on a disposable GitHub runner. It creates a fresh Ubuntu 24.04 disk and boots QEMU without a NIC or shared host mount. The guest-only lifecycle_guest.sh installs the fixture services inside that disk, replaces test certificates, samples idle usage, restarts services, reboots the guest and restores stock HTTPS. Never run this guest script directly on a host. The [review journal](../docs/REVIEW.md) separates guest checks from the network and ACME tests.
+
+## Offline systemd acceptance (#7, #20, #28)
+
+The acceptance job in [build-caddy.yml](../.github/workflows/build-caddy.yml) runs `tests/lifecycle_vm.sh acceptance` on a GitHub-hosted Ubuntu runner. The guest has no shared host filesystem or network adapter. It uses a dummy interface, documentation prefixes, a private certificate and the pinned standalone endpoint. Never execute the guest script on a real server. It deliberately flushes the guest firewall and removes the managed table.
+
+The guest checks the installed unit and process during a single TLS session, samples the endpoint and firewall around a systemd restart, then checks stop propagation and explicit recovery. It also restarts the endpoint while the watchdog timer is enabled, removes the table and requires the failure handler to stop the endpoint before recovery. This checks systemd ordering and observed states. It cannot exclude every possible timing race or establish behavior under load.
+
+The separate feeds job exercises the real DynamicUser worker on a disposable online runner. It validates a temporary candidate without applying a firewall update.
