@@ -1,4 +1,4 @@
-"""Publish a Caddy-mode certificate directory while holding the cert lock."""
+"""Publish a managed certificate directory while holding the cert lock."""
 import ctypes
 import grp
 import os

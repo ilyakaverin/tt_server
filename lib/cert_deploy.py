@@ -48,7 +48,9 @@ def main():
     cert, key = root / "certs/cert.pem", root / "certs/key.pem"
     with runtime_lock("cert") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        if managed_port() == 8443:
+        # Both generated layouts start with an empty, group-readable certs directory.
+        # Keep the existing renewal path for already provisioned standalone servers.
+        if managed_port() == 8443 or not any(cert.parent.iterdir()):
             return cert_pair.publish(root, lineage, verify_pair)
         with tempfile.TemporaryDirectory(prefix=".deploy-", dir=cert.parent) as tmp:
             work = Path(tmp)

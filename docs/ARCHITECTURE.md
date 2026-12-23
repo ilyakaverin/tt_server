@@ -1,6 +1,6 @@
 # Architecture
 
-Both modes use the official TrustTunnel installer. Only standalone mode invokes the interactive wizard. The installer pins endpoint 1.3.1 and the upstream script commit, checks both SHA-256 digests in a private temporary directory and passes the verified archive to the script with -p. No independent release-signature verification is implemented.
+Both modes use the official TrustTunnel installer. Both modes generate authenticated TOML directly. The installer pins endpoint 1.3.1 and the upstream script commit, checks both SHA-256 digests in a private temporary directory and passes the verified archive to the script with -p. No independent release-signature verification is implemented.
 
 The endpoint runs under a dedicated non-root UID with CAP_NET_BIND_SERVICE. nftables OUTPUT rules filter destination IPv4/IPv6 ranges for that UID, with a conntrack-marked ingress-reply exemption in standalone mode. The host resolver remains unchanged. ICMP and broader protocol coverage remain unverified.
 
@@ -21,9 +21,9 @@ The endpoint service restores and verifies filtering before startup. The watchdo
 
 ## Installation
 
-The experimental standalone installer checks prerequisites, runs the upstream wizard, configures permissions and interface addresses, stages and activates lists, provisions Certbot, installs units, starts services and runs local diagnostics. No general host firewall or complete rollback is implemented. Clean deployment and external reachability tests are pending.
+The experimental standalone installer checks prerequisites, writes the public TCP/UDP configuration, configures permissions and interface addresses, stages and activates lists, invokes Certbot once and publishes the first verified certificate pair by directory exchange, installs units, starts services and runs local diagnostics. No general host firewall or complete rollback is implemented. Clean deployment and external reachability tests are pending.
 
-[Caddy staging](INSTALL_CADDY.md) uses the same installation lock. It skips the wizard, generates a local authenticated HTTP/2 profile and prepares the account and firewall metadata. It exits before the list, certificate or unit installation steps. The [routing decision](adr/0002-caddy-l4.md) describes the intended public entry point. Local diagnostics verify the configured SNI, trust chain, leaf and h2 on demand. The watchdog checks the local profile policy without making TLS connections.
+[Caddy staging](INSTALL_CADDY.md) uses the same installation lock. It generates a local authenticated HTTP/2 profile and prepares the account and firewall metadata. It exits before the list, certificate or unit installation steps. The [routing decision](adr/0002-caddy-l4.md) describes the intended public entry point. Local diagnostics verify the configured SNI, trust chain, leaf and h2 on demand. The watchdog checks the local profile policy without making TLS connections.
 
 ## Backup and firewall concurrency
 

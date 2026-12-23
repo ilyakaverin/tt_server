@@ -7,7 +7,7 @@ Use the [top-level Make targets](../README.md) from /opt/tt-server. The scripts 
 | preflight.sh | Check privileges, distribution, systemd, package state and cloud-init |
 | lock-path.sh | Prepare a private runtime lock path for shell or Python callers |
 | dependencies.sh | Install missing distribution packages under a lock |
-| install.sh | Check conflicts before and after dependencies. Standalone runs the wizard, filter, Certbot, units and diagnostics. --caddy stages the verified endpoint, local configuration and account without activation |
+| install.sh | Check conflicts before and after dependencies. Standalone generates TOML, activates the filter, calls Certbot once, deploys the pair and starts the managed services. --caddy stages the verified endpoint, local configuration and account without activation |
 | prepare-storage.sh | Create private state, cache, configuration and backup directories |
 | install-endpoint.sh | Verify both downloads and unpack the pinned endpoint into a new directory |
 | endpoint-user.sh | Require a real directory and regular endpoint binary, reject symlinks, allow pending certificates only for Caddy staging, prepare the non-login account and check file access |
@@ -16,4 +16,4 @@ Use the [top-level Make targets](../README.md) from /opt/tt-server. The scripts 
 | cert-deploy.sh | Deploy a managed Certbot certificate through the Python module |
 | website.sh | Set up the optional static nginx origin and reverse proxy |
 
-The Makefile launches the interactive wizard after unpacking. The [recovery guide](../docs/INSTALL_RECOVERY.md) covers interrupted installations. Backups and diagnostics run as [Python modules](../lib/README.md).
+The low-level `make install-trusttunnel` target only unpacks the verified release. Use `make install` for the full standalone flow. The [recovery guide](../docs/INSTALL_RECOVERY.md) covers interrupted installations. Backups and diagnostics run as [Python modules](../lib/README.md).

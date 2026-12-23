@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if (( EUID == 0 )); then echo 'Run as an ordinary user' >&2; exit 1; fi
-for scenario in success busy busy-tcp existing wizard mismatch firewall certbot start timers unhealthy \
+for scenario in success busy busy-tcp existing download invalid firewall certbot deploy start timers unhealthy \
     caddy caddy-busy caddy-other caddy-missing caddy-shared caddy-inactive \
     caddy-race caddy-existing caddy-table caddy-ss-error caddy-no-pid caddy-unit-race; do
     echo "Install flow: $scenario"
@@ -65,25 +65,12 @@ for step in preflight dependencies endpoint-user fetch-lists firewall-ready cert
     echo 'echo "${0##*/} $*" >>/run/events' >"scripts/$step.sh"
 done
 echo 'test "$CASE" != firewall' >>scripts/firewall-ready.sh
+echo 'test "$CASE" != deploy' >>scripts/cert-deploy.sh
 cat >scripts/install-endpoint.sh <<'SH'
 set -eu
 mkdir "$1"
-cat >"$1/trusttunnel_endpoint" <<'WIZARD'
-#!/bin/bash
-set -eu
-test "$1" = --setup-wizard
-echo wizard >>/run/events
-test "$CASE" != wizard
-host=vpn.example
-if [[ $CASE == mismatch ]]; then host=other.example; fi
-echo 'listen_address = "0.0.0.0:443"' >vpn.toml
-cat >hosts.toml <<TOML
-[[main_hosts]]
-hostname = "$host"
-cert_chain_path = "certs/cert.pem"
-private_key_path = "certs/key.pem"
-TOML
-WIZARD
+test "$CASE" != download
+printf '#!/bin/sh\nexit 99\n' >"$1/trusttunnel_endpoint"
 chmod +x "$1/trusttunnel_endpoint"
 SH
 cat >lib/install_network.py <<'PY'
@@ -137,7 +124,15 @@ temporary-test-value' >/run/output 2>&1 || result=$?
     fi
     exit 0
 fi
-make install <<<vpn.example >/run/output 2>&1 || result=$?
+user=fixture
+if [[ $CASE == invalid ]]; then user=invalid:name; fi
+make install <<EOF >/run/output 2>&1 || result=$?
+vpn.example
+$user
+temporary-test-value
+EOF
+if grep -Fq temporary-test-value /run/output /run/events; then exit 1; fi
+test "$(grep -c '^certbot certonly' /run/events || true)" -le 1
 if [[ $CASE == busy || $CASE == busy-tcp || $CASE == existing ]]; then
     if grep -q '^dependencies.sh' /run/events; then exit 1; fi
 fi
@@ -150,11 +145,12 @@ if [[ $CASE == success ]]; then
     test "$(stat -c %a /etc/tt-server/firewall.json)" = 600
     for unit in systemd/*.{service,timer}; do cmp "$unit" "/etc/systemd/system/${unit##*/}"; done
     test -x /etc/letsencrypt/renewal-hooks/deploy/tt-cert-deploy.sh
-    grep -E '^(wizard|firewall-ready|certbot|cert-deploy|systemctl (start|enable|disable|daemon-reload)|doctor)' /run/events |
+    python3 -c 'from lib.caddy_endpoint import validate; validate(standalone=True)'
+    grep -E '^(endpoint-user|firewall-ready|certbot|cert-deploy|systemctl (start|enable|disable|daemon-reload)|doctor)' /run/events |
         sed 's/ *$//' | diff -u - <(cat <<EXPECTED
-wizard
+endpoint-user.sh --pending-certificate
 firewall-ready.sh --initial sample
-certbot certonly --standalone --preferred-challenges http -d vpn.example
+certbot certonly --standalone --preferred-challenges http --keep-until-expiring -d vpn.example
 cert-deploy.sh
 systemctl daemon-reload
 systemctl start trusttunnel.service
@@ -166,15 +162,17 @@ EXPECTED
 )
     if make install <<<vpn.example >/run/output 2>&1; then exit 1; fi
     grep -Fq 'Existing installation: /opt/trusttunnel' /run/output
-    test "$(grep -cx wizard /run/events)" = 1
+    test "$(grep -c '^certbot certonly' /run/events)" = 1
 else
     test "$result" != 0
     if grep -Fxq 'INSTALL OK' /run/output || grep -Fxq 'systemctl enable trusttunnel.service' /run/events; then exit 1; fi
     case "$CASE" in
         busy|busy-tcp) grep -Fq 'Required port occupied' /run/output ;;
         existing) grep -Fq 'Existing inet tt_filter' /run/output ;;
-        wizard) grep -Fxq wizard /run/events; test ! -f /etc/tt-server/firewall.json ;;
-        mismatch) grep -Fq 'Wizard hostname differs' /run/output ;;
+        invalid|download)
+            test ! -f /etc/tt-server/firewall.json
+            if grep -q '^certbot ' /run/events; then exit 1; fi ;;
+        deploy) grep -q '^cert-deploy.sh' /run/events ;;
         firewall) grep -Fxq 'firewall-ready.sh --initial sample' /run/events
             if grep -q '^certbot ' /run/events; then exit 1; fi ;;
         certbot) grep -q '^certbot certonly' /run/events ;;
