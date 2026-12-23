@@ -3,23 +3,28 @@
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted ]]
 guest=lifecycle_guest.sh
-components=main
 packages=
 if [[ ${1:-} == acceptance ]]; then
     guest=acceptance_guest.sh
-    packages=,make,certbot
-    components=main,universe
+    packages=,make
 fi
 work=$(mktemp -d)
 root="$work/root"
 sudo apt-get update -qq
 sudo apt-get install -y --no-install-recommends debootstrap qemu-system-x86 acl
-{ sudo debootstrap --components="$components" --variant=minbase --include=systemd-sysv,linux-image-virtual,initramfs-tools,kmod,python3,openssl,curl,iproute2,nftables,ca-certificates"$packages" \
+{ sudo debootstrap --variant=minbase --include=systemd-sysv,linux-image-virtual,initramfs-tools,kmod,python3,openssl,curl,iproute2,nftables,ca-certificates"$packages" \
     noble "$root" https://archive.ubuntu.com/ubuntu/; } >"$work/bootstrap.log" 2>&1 || {
     tail -25 "$work/bootstrap.log"
     sudo tail -20 "$root/debootstrap/debootstrap.log"
     exit 1
 }
+if [[ $guest == acceptance_guest.sh ]]; then
+    # Resolve optional package dependencies with APT after the minimal OS is configured.
+    echo 'deb https://archive.ubuntu.com/ubuntu noble main universe' |
+        sudo tee "$root/etc/apt/sources.list" >/dev/null
+    sudo chroot "$root" apt-get update -qq
+    sudo chroot "$root" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends certbot
+fi
 bash scripts/install-endpoint.sh "$work/endpoint"
 sudo mkdir -p "$root/opt/tt-server" "$root/opt/lab"
 sudo cp -r Makefile lib config scripts systemd tests templates "$root/opt/tt-server/"

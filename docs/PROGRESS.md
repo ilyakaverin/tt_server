@@ -356,3 +356,11 @@ ShellCheck 0.9.0 обнаружил SC2034 в tests/gateway_watch.sh. Убран
 ### 2026-12-23 · VM-1 · подготовка
 
 В tests/acceptance_guest.sh и tests/lifecycle_vm.sh добавлен вариант автономной ВМ с настоящими systemd, nftables и TrustTunnel. В build-caddy.yml выделена отдельная проверка DynamicUser на временном runner. Пройдены 25 локальных тестов и ShellCheck. Далее CI. Без нагрузочного теста и изменений на рабочем VPS.
+
+### 2026-12-23 · VM-2 · #20
+
+[Проверка DynamicUser](https://github.com/ilyakaverin/tt_server/actions/runs/51404852015/job/158833454086) прошла. Временный процесс systemd без прав root подготовил и проверил 13 728 префиксов IPv4 и 9 920 префиксов IPv6. Файлы временные, рабочие правила не менялись. Далее проверка загруженного юнита в QEMU.
+
+### 2026-12-23 · VM-3 · подготовка гостя
+
+[Первый запуск](https://github.com/ilyakaverin/tt_server/actions/runs/51404852015/job/158833454423) остановился при настройке зависимостей Certbot в debootstrap. В tests/lifecycle_vm.sh пакет устанавливается через APT внутри подготовленного образа. Критерии приёмки сохранены. Обновлено описание в tests/README.md. ShellCheck прошёл. Далее повторный запуск.
