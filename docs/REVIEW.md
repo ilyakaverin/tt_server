@@ -631,3 +631,9 @@ Parsed the four workflow files and compared both event filters with each previou
 ### README-1 · 2026-12-23
 
 Cross-checked the standalone and Caddy steps against bootstrap.sh, scripts/install.sh, the Makefile and the network and forwarding validators. Verified relative links and anchors, parsed 11 shell blocks with bash -n and checked 14 referenced Make targets with make -n. No installation or service operation was performed.
+
+### Single standalone issuer · 2026-12-23
+
+At 8f754b0 the [Ubuntu job](https://github.com/ilyakaverin/tt_server/actions/runs/51353888841/job/158656261923) passed ShellCheck, 111 Python tests and namespace installation scenarios. The success fixture requires exactly one Certbot call including a refused reinstall. A separate smoke test used the official 1.3.1 executable, the dedicated service account and a private certificate in a temporary Certbot layout. Initial publication, TCP and UDP listeners and an h2 handshake with hostname verification passed. The first fixture isolated PID 1 too early and lost systemd connectivity. Only the endpoint launch now uses a separate PID namespace.
+
+The [HTTP-01 fixture](https://github.com/ilyakaverin/tt_server/actions/runs/51353888878/job/158656261757) and [Caddy L4 checks](https://github.com/ilyakaverin/tt_server/actions/runs/51353888854/job/158656261235) also passed. No public ACME issuance or complete fresh VPS deployment was attempted.
