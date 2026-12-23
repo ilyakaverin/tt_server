@@ -619,3 +619,7 @@ Owner approved cutover and confirmed Telegram through the proxy afterwards. Imme
 ### 2026-12-23 — 6.4 import preparation
 
 The native export settings matched the expected credentials, server hostname, IPv4 endpoint, HTTP/2 and TLS verification. A single URI was extracted from multiline output into a root-only file outside the repository. Off-host import remains pending.
+
+### 2026-12-23 — 6.4 live acceptance
+
+The owner confirmed working VPN from the client after import and previously confirmed Telegram. Both paths had active connections. SSH and relay invocation IDs and the original stateless firewall rules matched. All 17 doctor probes passed. Boot enablement and the four scheduled tasks were verified. The recovery timer was stopped after acceptance and verified inactive. The next watchdog run succeeded. A live sample showed approximately 16 MiB for Caddy and 9.5 MiB for the endpoint in systemd MemoryCurrent, with no automatic restarts. Two SSH transports were briefly observed but only one authenticated login was confirmed. No production reboot, DNS leak measurement, load test or scheduled public renewal was performed.
