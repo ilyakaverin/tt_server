@@ -29,6 +29,9 @@ on:
       - scripts/install.sh
       - scripts/install-endpoint.sh
       - tests/install_flow.sh
+      - tests/standalone_start.sh
+      - lib/cert_deploy.py
+      - lib/cert_pair.py
       - tests/nftables_ordering.sh
       - systemd/*.service
       - systemd/*.timer
@@ -97,6 +100,8 @@ jobs:
           test "$(id -u trusttunnel)" -ne 0
           test "$(sudo stat -c '%U:%G:%a' /opt/trusttunnel/credentials.toml)" = root:trusttunnel:640
           sudo runuser -u trusttunnel -- test ! -w /opt/trusttunnel
+      - name: Start official standalone endpoint with a private test certificate
+        run: bash tests/standalone_start.sh
       - name: Check both filter modes in isolated network namespaces
         run: |
           sudo bash tests/firewall_activate.sh

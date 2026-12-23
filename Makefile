@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 .PHONY: help check-webroot preflight deps check version install-trusttunnel website start stop restart status logs stats doctor update backup install install-caddy
 help:
-	@printf '%s\n' 'install    Experimental fresh installation' 'install-caddy  Stage verified endpoint beside existing Caddy (no activation)' 'check-webroot  Probe local VPN HTTP-01 route without issuance' 'preflight  Check supported environment' 'deps       Install missing dependencies' 'check      Check environment and tools' 'version    Show project version' 'install-trusttunnel  Install official endpoint and run setup wizard' 'website    Configure optional static website' 'start      Start VPN' 'stop       Stop VPN' 'restart    Restart VPN' 'status     Show component status' 'logs       Show recent VPN logs' 'stats      Show firewall counters' 'doctor     Diagnose server health' 'update     Refresh IP lists' 'backup     Create local backup'
+	@printf '%s\n' 'install    Experimental fresh installation' 'install-caddy  Stage verified endpoint beside existing Caddy (no activation)' 'check-webroot  Probe local VPN HTTP-01 route without issuance' 'preflight  Check supported environment' 'deps       Install missing dependencies' 'check      Check environment and tools' 'version    Show project version' 'install-trusttunnel  Unpack verified endpoint only (no configuration)' 'website    Configure optional static website' 'start      Start VPN' 'stop       Stop VPN' 'restart    Restart VPN' 'status     Show component status' 'logs       Show recent VPN logs' 'stats      Show firewall counters' 'doctor     Diagnose server health' 'update     Refresh IP lists' 'backup     Create local backup'
 preflight:
 	@sh scripts/preflight.sh
 deps:
@@ -14,7 +14,6 @@ version:
 
 install-trusttunnel: preflight
 	@bash scripts/install-endpoint.sh /opt/trusttunnel
-	@cd /opt/trusttunnel && test -x ./trusttunnel_endpoint && ./trusttunnel_endpoint --setup-wizard
 
 website: preflight
 	@bash scripts/website.sh

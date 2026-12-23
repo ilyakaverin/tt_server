@@ -18,6 +18,19 @@ class LocalEndpointTests(unittest.TestCase):
         self.password = 'test-"escape\\Ю'
         endpoint.create(self.root, "vpn.test", "tester", self.password)
 
+    def test_standalone(self):
+        target = self.root / "standalone"
+        target.mkdir(mode=0o700)
+        endpoint.create(target, "vpn.test", "tester", self.password, standalone=True)
+        endpoint.validate(target, standalone=True)
+        vpn = tomllib.loads((target / "vpn.toml").read_text())
+        self.assertEqual(vpn["listen_address"], "0.0.0.0:443")
+        self.assertEqual(set(vpn["listen_protocols"]), {"http1", "http2", "quic"})
+        self.assertIs(vpn["allow_private_network_connections"], False)
+        self.assertFalse(any((target / "certs").iterdir()))
+        with self.assertRaises(ValueError):
+            endpoint.validate(target)
+
     def test_roundtrip(self):
         endpoint.validate(self.root)
         self.assertEqual(self.clients.stat().st_mode & 0o777, 0o600)
