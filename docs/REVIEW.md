@@ -627,3 +627,7 @@ The owner confirmed working VPN from the client after import and previously conf
 ### 2026-12-23 — main integration
 
 Parsed the four workflow files and compared both event filters with each previous path list. Push and pull request events now target main. Workflow permissions remain read-only. Check the pull request and resulting main commit for the respective run conclusions.
+
+### README-1 · 2026-12-23
+
+Cross-checked the standalone and Caddy steps against bootstrap.sh, scripts/install.sh, the Makefile and the network and forwarding validators. Verified relative links and anchors, parsed 11 shell blocks with bash -n and checked 14 referenced Make targets with make -n. No installation or service operation was performed.

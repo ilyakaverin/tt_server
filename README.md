@@ -1,44 +1,177 @@
 # tt_server
 
-Current priority — [Caddy L4 integration](docs/CADDY_L4_PLAN.md) · [Progress](docs/PROGRESS.md)
+Install and manage a TrustTunnel VPN endpoint with systemd, automatic TLS certificate renewal and server-side destination IP filtering.
 
-Minimal TrustTunnel endpoint management and server-side destination-IP filtering.
+**[0.1.0-alpha](docs/RELEASE_NOTES_v0.1.0-alpha.md) · Experimental.** The complete standalone installation has not been verified on a clean VPS. Try it on a disposable server first.
 
-**[0.1.0-alpha](docs/RELEASE_NOTES_v0.1.0-alpha.md) · Experimental.** Individual components have been exercised on an existing Ubuntu server; the integrated installer has not been tested on a clean VPS. Do not use it to upgrade an existing installation.
+## Choose your installation path
+
+| Server state | Start here | Expected result |
+| --- | --- | --- |
+| New VPS with TCP 80, TCP 443 and UDP 443 free | [Standalone installation](#standalone-installation) | A running VPN with automatic startup |
+| Caddy already owns TCP 80 and 443 | [Prepare an endpoint beside Caddy](#prepare-an-endpoint-beside-caddy) | A stopped local endpoint awaiting certificates, routing and activation |
+| TrustTunnel is already installed | [Management](#management) or [updating an existing checkout](#updating-an-existing-checkout) | Keep the current installation |
+| A previous installation stopped halfway | [Recovery guide](docs/INSTALL_RECOVERY.md) | Identify the failed step before retrying |
 
 ## Requirements
 
-- Ubuntu 24.04 LTS, Ubuntu 26.04 LTS or Debian 13, x86_64, systemd and root access.
-- Public IPv4, a single default IPv4 interface, a domain pointing to the server, working DNS and outbound HTTPS.
-- Standalone mode requires TCP 80 reachable for ACME HTTP-01; TCP/UDP 443 available for the endpoint.
-- Configure host/provider firewall separately and preserve SSH access. The project does not configure a general host firewall.
+- Ubuntu 24.04 LTS, Ubuntu 26.04 LTS or Debian 13 on x86_64 with systemd and root access.
+- A public IPv4 address assigned directly to the single default IPv4 interface, working DNS and outbound HTTPS.
+- A dedicated lowercase hostname such as `vpn.example.com`. Replace it with your own hostname throughout. Enter only the hostname, without `https://`, a port or a trailing dot.
+- Keep a second SSH session and the provider console available. Preserve SSH access when changing host or provider firewall rules. This project does not configure a general host firewall.
 
-If cloud-init is installed, preflight waits for completion. Exit code 2 produces a warning and lets installation and diagnostics continue. Review recoverable errors with `cloud-init status --long`. Other nonzero codes fail preflight.
+## Standalone installation
 
-## Experimental Caddy staging
+Run the following steps as root in the same Bash session on a fresh VPS.
 
-For an existing Caddy deployment, follow the [staging guide](docs/INSTALL_CADDY.md) on a disposable host. `make install-caddy` prepares a local HTTP/2 endpoint and the service account. It leaves Caddy configuration, live filtering and VPN activation to later steps. See [ADR 0002](docs/adr/0002-caddy-l4.md) and [Caddy recovery](docs/INSTALL_RECOVERY.md#caddy-staging).
+### 1. Point the domain at the VPS
 
-## Experimental standalone installation
+Create a DNS **A** record for the VPN hostname pointing directly at the public IPv4 address. Disable DNS proxying for this record. Check public DNS from another network and correct any stale AAAA records.
 
-On a fresh disposable VPS with Git installed, as root:
+Allow inbound **TCP 80** for certificate issuance and renewal, **TCP 443** for HTTP/2 and **UDP 443** for HTTP/3. Check both the provider firewall and the host firewall.
+
+### 2. Download the project and install dependencies
 
 ```sh
+apt-get update
+apt-get install -y git ca-certificates
 git clone https://github.com/ilyakaverin/tt_server.git /opt/tt-server
 cd /opt/tt-server
 sh bootstrap.sh
+```
+
+Keep the checkout at `/opt/tt-server`. The installer and systemd services use this path. Bootstrap checks the OS, installs missing tools and runs `make check`. Wait for **`Bootstrap complete`** before continuing.
+
+If cloud-init is present, preflight waits for it. Exit code 2 produces a warning. Review `cloud-init status --long` for recoverable errors. Other nonzero codes stop preflight.
+
+### 3. Check DNS and port availability
+
+```sh
+VPN_HOST=vpn.example.com
+ip -4 route show default
+ip -4 addr show scope global
+getent ahostsv4 "$VPN_HOST"
+python3 -m lib.install_network "$VPN_HOST"
+ss -H -ltn 'sport = :80 or sport = :443'
+ss -H -lun 'sport = :443'
+```
+
+Every IPv4 answer must belong to the default interface. The Python check succeeds silently. Both `ss` commands should print nothing. If a port is busy, identify its owner before proceeding. These local checks cannot verify inbound access from the internet.
+
+### 4. Run the installer and complete the wizard
+
+```sh
 make install
 ```
 
-Enter the lowercase endpoint hostname at the preflight prompt and enter the same name in the wizard. Before and after the wizard, every IPv4 address returned by the system resolver must belong to the default interface. Check public DNS and TCP 80 separately. See [failed installation recovery](docs/INSTALL_RECOVERY.md) before retrying.
+Enter your VPN hostname at the first prompt. The installer verifies the TrustTunnel 1.3.1 archive and pinned installer against [the recorded hashes](config/trusttunnel.sha256), then opens the official setup wizard.
 
-Follow the official interactive TrustTunnel wizard: listen on 0.0.0.0:443, use one main hostname, default configuration and certificate paths, and configure credentials and a valid certificate. Enable TCP and UDP listeners. The installer verifies both the TrustTunnel 1.3.1 Linux x86_64 archive and the commit-pinned upstream script against config/trusttunnel.sha256 before running the script with the local archive. Ignore the upstream service template instructions. The project then provisions the dedicated user, IP lists, nftables filter, Certbot and systemd services. It refuses an existing installation; interrupted installation may require manual recovery. Do not rerun blindly.
+| Wizard setting | Value |
+| --- | --- |
+| Listen address | `0.0.0.0:443` |
+| Protocols | Enable both TCP and UDP listeners |
+| Main hostname | The same hostname you entered above. Configure one main host. |
+| Configuration and certificate paths | Keep the defaults, including `certs/cert.pem` and `certs/key.pem` |
+| Certificate | Obtain a valid certificate for the VPN hostname |
+| Client credentials | Create a username and a strong password. Save them privately. |
+| Forwarding | Direct |
+| Private network connections | Disabled |
 
-Optional website: `make website` installs nginx on loopback port 8080 and serves the project's predefined static website repository via the endpoint reverse proxy.
+**Skip the upstream service template.** It can run the endpoint as root, outside the UID filter. Let the project installer finish in the same terminal. It provisions the service account, downloads IP lists, applies the filter, runs Certbot and starts the endpoint and timers. Answer any Certbot prompts.
+
+Wait for **`INSTALL OK`**. If the command fails, record the last error and follow the [recovery guide](docs/INSTALL_RECOVERY.md). The installer cannot resume a partial installation. Both the wizard and Certbot can request certificates, so repeated attempts can exhaust issuance limits.
+
+### 5. Verify the server
+
+```sh
+cd /opt/tt-server
+make status
+make doctor
+systemctl is-enabled trusttunnel.service
+```
+
+Expect an active endpoint, successful diagnostics and `enabled`. If a check fails, run `make logs` and inspect the [diagnostic notes](#list-refresh-diagnostics). Keep logs private.
+
+### 6. Connect a client
+
+In a private terminal, replace `alice` with the username you created. If you opened a new shell, set `VPN_HOST` again first.
+
+```sh
+cd /opt/trusttunnel
+./trusttunnel_endpoint vpn.toml hosts.toml -c alice -a "$VPN_HOST"
+cd /opt/tt-server
+```
+
+Copy only the `tt://` link into the TrustTunnel client. **The link contains credentials.** Keep it out of screenshots, logs and support tickets.
+
+Connect from another network, open a public website and check that the visible IP matches the server’s expected exit IP. A running service alone does not confirm that traffic crosses the tunnel. After a successful test, run `make backup` and store a protected copy off the server.
+
+## Prepare an endpoint beside Caddy
+
+Use a disposable test host. Keep Caddy running and choose a separate VPN hostname. Follow the [Caddy staging guide](docs/INSTALL_CADDY.md) and the [requirements](#requirements). Skip the standalone bootstrap and wizard.
+
+### 1. Check Caddy and the local ports
+
+Run as root with Git, Make, Bash, `ss` and `nft` available.
+
+```sh
+systemctl show caddy.service -p ActiveState -p MainPID
+ss -H -ltnp 'sport = :80 or sport = :443'
+ss -H -ltn 'sport = :8443 or sport = :8444'
+```
+
+The active Caddy main process must own both TCP 80 and 443 exclusively. The last command should print nothing. Keep TCP 8443 and 8444 closed to public traffic.
+
+### 2. Prepare the checkout
+
+If you already have a trusted, root-owned checkout at `/opt/tt-server`, skip this step.
+
+```sh
+git clone https://github.com/ilyakaverin/tt_server.git /opt/tt-server
+```
+
+### 3. Stage and verify the endpoint
+
+```sh
+cd /opt/tt-server
+make install-caddy
+```
+
+Enter the VPN hostname, a username without a colon and a nonblank password. Confirm the password. Wait for **`CADDY STAGED`** and run the [staging checks](docs/INSTALL_CADDY.md#verify-the-stopping-point).
+
+**Stop here.** The local HTTP/2 endpoint is configured for `127.0.0.1:8443`. Certificate issuance, Caddy L4 routing, live filtering and service activation remain separate steps. Full diagnostics can fail until activation. See the [integration plan](docs/CADDY_L4_PLAN.md), [progress log](docs/PROGRESS.md) and [Caddy recovery](docs/INSTALL_RECOVERY.md#caddy-staging).
+
+## Optional website for standalone mode
+
+`make website` installs nginx on loopback port 8080 and serves the project's predefined static website repository via the endpoint reverse proxy.
 
 Website setup waits about ten seconds for both TCP and UDP listeners owned by the endpoint main process. It checks readiness again after the watchdog check. If a newly added reverse proxy section prevents startup, setup restores the previous vpn.toml, attempts one restart and verifies the listeners. The command still exits with an error after a successful recovery. Check the service journal if recovery fails.
 
 This rollback covers vpn.toml only. nginx, installed packages and website files can remain changed. A failed watchdog check or final readiness check ends setup without another restart. Inspect `make doctor` and verify public HTTPS separately.
+
+## Management
+
+Run from /opt/tt-server as root.
+
+| Command | Purpose |
+| --- | --- |
+| make check-webroot | Prepare and probe the [local HTTP-01 route](docs/INSTALL_CADDY.md#optional-http-01-check-on-a-disposable-host) without certificate issuance |
+| make install-caddy | Prepare a local endpoint on a disposable Caddy host only |
+| make help | Available commands |
+| make check | Environment and tools |
+| make version | Project version (0.1.0-alpha) |
+| make start / stop / restart | Endpoint lifecycle |
+| make status | Endpoint, watchdog, local listeners and mode-specific services |
+| make logs | Recent endpoint journal |
+| make stats | Active snapshot counts and firewall counters |
+| make doctor | Local health checks |
+| make update | Refresh destination IP lists |
+| make update FORCE=1 | Accept a reviewed large relative change once |
+| make backup | Private local configuration archive |
+
+### Caddy diagnostics
+
+Run `make status` as root for the local service summary and `make doctor` for checks that return a failure code. In Caddy mode both inspect TCP 127.0.0.1:8443 and probe 127.0.0.1:443 using the configured VPN hostname as SNI. They require Caddy ownership of TCP 443, a system-trusted certificate matching the hostname and deployed leaf, and h2 negotiation. Configure Caddy to accept local connections too. Until activation these checks can report missing services and certificates. Confirm public reachability and tunneled traffic separately with an off-host client.
 
 ## Updating an existing checkout
 
@@ -90,32 +223,6 @@ systemctl daemon-reload
 systemctl show trusttunnel.service -p After -p PartOf -p StartLimitIntervalUSec -p StartLimitBurst -p TimeoutStopUSec
 make doctor
 ```
-
-## Management
-
-Run from /opt/tt-server as root.
-
-| Command | Purpose |
-| --- | --- |
-| make check-webroot | Prepare and probe the [local HTTP-01 route](docs/INSTALL_CADDY.md#optional-http-01-check-on-a-disposable-host) without certificate issuance |
-| make install-caddy | Prepare a local endpoint on a disposable Caddy host only |
-| make help | Available commands |
-| make check | Environment and tools |
-| make version | Project version (0.1.0-alpha) |
-| make start / stop / restart | Endpoint lifecycle |
-| make status | Endpoint, watchdog, local listeners and mode-specific services |
-| make logs | Recent endpoint journal |
-| make stats | Active snapshot counts and firewall counters |
-| make doctor | Local health checks |
-| make update | Refresh destination IP lists |
-| make update FORCE=1 | Accept a reviewed large relative change once |
-| make backup | Private local configuration archive |
-
-Client configuration links can be generated with the official endpoint CLI from /opt/trusttunnel: `./trusttunnel_endpoint vpn.toml hosts.toml -c USER -a HOSTNAME`. Treat generated links as credentials.
-
-### Caddy diagnostics
-
-Run `make status` as root for the local service summary and `make doctor` for checks that return a failure code. In Caddy mode both inspect TCP 127.0.0.1:8443 and probe 127.0.0.1:443 using the configured VPN hostname as SNI. They require Caddy ownership of TCP 443, a system-trusted certificate matching the hostname and deployed leaf, and h2 negotiation. Configure Caddy to accept local connections too. Until activation these checks can report missing services and certificates. Confirm public reachability and tunneled traffic separately with an off-host client.
 
 ## List refresh diagnostics
 
