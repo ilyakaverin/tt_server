@@ -607,3 +607,11 @@ Caddy reloaded via SIGUSR1 with unchanged PID, relay leaf and HTTP 200. Webroot 
 ### 2026-12-23 — 6.2
 
 Initial lists passed a separate network namespace load. The live UID filter preserved stateless IPv4, IPv6 and relay rules. The endpoint listened only on IPv4 loopback. The served leaf, h2, authenticated check (200), incorrect and missing credentials (407 each) passed. Three timer checks succeeded. No public VPN listener or endpoint boot enablement. The existing recovery timer remains armed.
+
+### 2026-12-23 — 6.3
+
+Production candidate and downloaded build matched the reviewed checksums. Validation under the service account and comparison with current relay routes passed. Recovery rehearsal restored both fixture files.
+
+### 2026-12-23 — 6.3
+
+Owner approved cutover and confirmed Telegram through the proxy afterwards. Immediate and repeated HTTPS checks returned 200 with the prior leaf. Shared listener passed local h2, VPN leaf, positive and negative authentication, webroot and unmatched SNI checks. Unrelated network rules and SSH and proxy invocations matched. Off-host VPN and persistence pending.
