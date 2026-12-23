@@ -4,6 +4,8 @@
 
 ## Текущее состояние
 
+VM-1. Проверки #7, #20 и #28 подготовлены для одноразовых стендов GitHub Actions.
+
 TLS-1. Установщик без мастера прошёл три проверки CI в PR #31. Слияние и развёртывание не выполнялись.
 
 README-1 завершён. Инструкции для отдельного VPS и действующего Caddy разделены.
@@ -350,3 +352,7 @@ ShellCheck 0.9.0 обнаружил SC2034 в tests/gateway_watch.sh. Убран
 ### 2026-12-23 · TLS-3 · проверка завершена
 
 В [PR #31](https://github.com/ilyakaverin/tt_server/pull/31) для 8f754b0 успешно завершены [Ubuntu](https://github.com/ilyakaverin/tt_server/actions/runs/51353888841), [HTTP-01](https://github.com/ilyakaverin/tt_server/actions/runs/51353888878) и [Caddy L4](https://github.com/ilyakaverin/tt_server/actions/runs/51353888854). Проверены 111 тестов Python, ShellCheck, единственный вызов Certbot в имитации установки, запуск официального бинарника с первой парой на TCP/UDP 443 и согласование h2. Реальный публичный сертификат не выпускался. Далее ревью PR. Состояние этапа 6.1 Caddy не менялось.
+
+### 2026-12-23 · VM-1 · подготовка
+
+В tests/acceptance_guest.sh и tests/lifecycle_vm.sh добавлен вариант автономной ВМ с настоящими systemd, nftables и TrustTunnel. В build-caddy.yml выделена отдельная проверка DynamicUser на временном runner. Пройдены 25 локальных тестов и ShellCheck. Далее CI. Без нагрузочного теста и изменений на рабочем VPS.
