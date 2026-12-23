@@ -615,3 +615,7 @@ Production candidate and downloaded build matched the reviewed checksums. Valida
 ### 2026-12-23 — 6.3
 
 Owner approved cutover and confirmed Telegram through the proxy afterwards. Immediate and repeated HTTPS checks returned 200 with the prior leaf. Shared listener passed local h2, VPN leaf, positive and negative authentication, webroot and unmatched SNI checks. Unrelated network rules and SSH and proxy invocations matched. Off-host VPN and persistence pending.
+
+### 2026-12-23 — 6.4 import preparation
+
+The native export settings matched the expected credentials, server hostname, IPv4 endpoint, HTTP/2 and TLS verification. A single URI was extracted from multiline output into a root-only file outside the repository. Off-host import remains pending.
