@@ -342,3 +342,7 @@ ShellCheck 0.9.0 обнаружил SC2034 в tests/gateway_watch.sh. Убран
 В отдельной ветке изменены Makefile, scripts/install.sh, lib/caddy_endpoint.py, lib/cert_deploy.py, lib/cert_pair.py и tests/install_flow.sh. Сценарий standalone генерирует TOML, публикует первую пару в пустой каталог и оставляет выпуск Certbot. ShellCheck и 110 тестов Python прошли. Далее проверка реального бинарника в CI. Рабочий сервер не менялся.
 
 Добавлены тест профиля и сценарий tests/standalone_start.sh для изолированного запуска TrustTunnel в noble.yml. 18 целевых тестов Python и ShellCheck прошли. Далее CI и обновление инструкции.
+
+### 2026-12-23 · TLS-2 · испытания
+
+[Первый прогон](https://github.com/ilyakaverin/tt_server/actions/runs/51353596405/job/158655262944) прошёл сценарии установки, но в отдельном пространстве PID отсутствовала связь с systemd. Изоляция PID теперь применяется только при запуске бинарника. Проверки systemd сохранены. Обновлены README, инструкции восстановления и тестов, описание архитектуры. Проверены 33 ссылки, 11 блоков Bash и 14 целей Make. Далее повторный прогон.

@@ -2,7 +2,7 @@
 # Called only on an ephemeral runner after the Caddy account test.
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted ]]
-sudo unshare --net --mount --pid --fork --mount-proc --kill-child --propagation private bash -eu <<'NS'
+sudo unshare --net --mount --propagation private bash -eu <<'NS'
 set -o pipefail
 umask 077
 ip link set lo up
@@ -36,6 +36,7 @@ with patch.object(cert_deploy, 'managed_port', return_value=443):
     cert_deploy.main()
 PY
 cd /opt/trusttunnel
+unshare --pid --fork --mount-proc --kill-child bash -eu -o pipefail <<'START'
 runuser -u trusttunnel -- ./trusttunnel_endpoint vpn.toml hosts.toml >/dev/null 2>&1 &
 pid=$!
 for _ in {1..80}; do
@@ -49,4 +50,5 @@ for _ in {1..80}; do
     sleep .1
 done
 exit 1
+START
 NS

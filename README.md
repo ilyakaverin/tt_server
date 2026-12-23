@@ -58,28 +58,22 @@ ss -H -lun 'sport = :443'
 
 Every IPv4 answer must belong to the default interface. The Python check succeeds silently. Both `ss` commands should print nothing. If a port is busy, identify its owner before proceeding. These local checks cannot verify inbound access from the internet.
 
-### 4. Run the installer and complete the wizard
+### 4. Install TrustTunnel and obtain the certificate
 
 ```sh
 make install
 ```
 
-Enter your VPN hostname at the first prompt. The installer verifies the TrustTunnel 1.3.1 archive and pinned installer against [the recorded hashes](config/trusttunnel.sha256), then opens the official setup wizard.
+1. At `VPN hostname`, enter the same lowercase name you checked in step 3.
+2. At `VPN username`, enter a username without a colon. Use this name again in step 6.
+3. Enter a strong password twice at the hidden prompts. Save it privately.
+4. If Certbot asks for an email address or agreement to the Let's Encrypt terms, answer in the terminal. Keep TCP 80 reachable for HTTP-01.
 
-| Wizard setting | Value |
-| --- | --- |
-| Listen address | `0.0.0.0:443` |
-| Protocols | Enable both TCP and UDP listeners |
-| Main hostname | The same hostname you entered above. Configure one main host. |
-| Configuration and certificate paths | Keep the defaults, including `certs/cert.pem` and `certs/key.pem` |
-| Certificate | Obtain a valid certificate for the VPN hostname |
-| Client credentials | Create a username and a strong password. Save them privately. |
-| Forwarding | Direct |
-| Private network connections | Disabled |
+The installer verifies the TrustTunnel 1.3.1 archive and pinned installer against [the recorded hashes](config/trusttunnel.sha256). It generates the configuration directly, with authenticated TCP and UDP listeners on `0.0.0.0:443`, direct forwarding and private network access disabled. The project creates the service account and applies the destination filter before requesting a certificate.
 
-**Skip the upstream service template.** It can run the endpoint as root, outside the UID filter. Let the project installer finish in the same terminal. It provisions the service account, downloads IP lists, applies the filter, runs Certbot and starts the endpoint and timers. Answer any Certbot prompts.
+Certbot handles both issuance and renewal. The installer calls `certbot certonly` once and keeps a matching certificate that is not due for renewal. It verifies and deploys the certificate and key before starting the endpoint. Do not run the upstream setup wizard or install the upstream service template.
 
-Wait for **`INSTALL OK`**. If the command fails, record the last error and follow the [recovery guide](docs/INSTALL_RECOVERY.md). The installer cannot resume a partial installation. Both the wizard and Certbot can request certificates, so repeated attempts can exhaust issuance limits.
+Wait for **`INSTALL OK`**. If the command fails, record the last error and follow the [recovery guide](docs/INSTALL_RECOVERY.md). The installer cannot resume a partial installation.
 
 ### 5. Verify the server
 
@@ -108,7 +102,7 @@ Connect from another network, open a public website and check that the visible I
 
 ## Prepare an endpoint beside Caddy
 
-Use a disposable test host. Keep Caddy running and choose a separate VPN hostname. Follow the [Caddy staging guide](docs/INSTALL_CADDY.md) and the [requirements](#requirements). Skip the standalone bootstrap and wizard.
+Use a disposable test host. Keep Caddy running and choose a separate VPN hostname. Follow the [Caddy staging guide](docs/INSTALL_CADDY.md) and the [requirements](#requirements). Skip the standalone installation steps.
 
 ### 1. Check Caddy and the local ports
 
@@ -187,7 +181,7 @@ Before updating an existing checkout, inspect `systemctl cat trusttunnel.service
 
 ## Forwarding and interface checks
 
-Choose direct forwarding in the wizard and leave private network connections disabled. Installation checks vpn.toml before creating firewall.json. The same check runs in `make doctor`. TrustTunnel 1.3.1 defaults to direct forwarding and disabled private network access when the fields are omitted. For an explicit configuration, set `allow_private_network_connections = false` at the top level and use the empty `[forward_protocol.direct]` table. The optional loopback website remains supported.
+Keep forwarding set to direct and leave private network connections disabled. Installation checks vpn.toml before creating firewall.json. The same check runs in `make doctor`. TrustTunnel 1.3.1 defaults to direct forwarding and disabled private network access when the fields are omitted. For an explicit configuration, set `allow_private_network_connections = false` at the top level and use the empty `[forward_protocol.direct]` table. The optional loopback website remains supported.
 
 After a provider network change, run `make doctor`. It compares the default IPv4 interface and all its global-scope IPv4 and IPv6 addresses with /etc/tt-server/firewall.json. Inspect `ip -4 route show default` and `ip -j addr show` locally. If the change is intentional, verify DNS and list coverage, stop the endpoint, back up and correct the interface and addresses in firewall.json, then run `make start` and `make doctor`. Preserve the other fields and private file permissions. Check client connectivity afterward.
 
