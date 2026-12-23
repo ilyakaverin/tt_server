@@ -22,6 +22,10 @@ STUB
     sed "s@/opt/trusttunnel@$work/trusttunnel@g" "$OLDPWD/scripts/endpoint-user.sh"
 } > "$work"/setup
 sh "$work"/setup
+mv certs/key.pem "$work"/key
+if sh "$work"/setup; then exit 1; fi
+sh "$work"/setup --pending-certificate
+mv "$work"/key certs/key.pem
 [[ $(stat -c %a .) == 750 && $(stat -c %a trusttunnel_endpoint) == 750 ]]
 [[ $(stat -c %a certs) == 750 && $(stat -c %a credentials.toml) == 640 ]]
 for path in . trusttunnel_endpoint; do

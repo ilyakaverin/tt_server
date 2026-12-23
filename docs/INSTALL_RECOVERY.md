@@ -1,5 +1,7 @@
 # Recovering a failed fresh installation
 
+For `make install-caddy`, go directly to [Caddy staging](#caddy-staging). The standalone reset can disrupt unrelated services on a shared host.
+
 Use this procedure only on the dedicated host where a fresh install failed. If the installer refused an existing service, directory or firewall table, establish ownership before changing anything. Never use cleanup to upgrade a working server. Keep an independent SSH session and provider console available.
 
 ## Decide whether to retry
@@ -31,3 +33,30 @@ Work as root. Skip missing objects. Stop if a command fails unexpectedly or a fi
 6. Keep a compatible trusttunnel system user and group for reuse. Check `getent passwd trusttunnel` and `id trusttunnel` for a non-root UID, primary group trusttunnel and shell /usr/sbin/nologin. If a partial account must be removed, verify it was created by this attempt and has no other processes or dependents. Use `userdel trusttunnel` without home deletion, then `groupdel trusttunnel` only if the dedicated group remains unused.
 7. Prefer retaining a valid Certbot lineage matching the hostname and default path. Choose to keep the existing certificate if offered. For a wrong or abandoned lineage created by this attempt, verify no service references it and use `certbot delete --cert-name NAME` with the exact name from `certbot certificates`. Never manually delete files from /etc/letsencrypt. A wizard-only certificate stays with the quarantined endpoint.
 8. Correct the original failure. From /opt/tt-server run `make check`, then `make install` once. Verify `make doctor`, `make status`, the timers, external TLS and actual client traffic. Protect quarantined secrets until recovery is confirmed, then apply your private backup retention policy.
+
+## Caddy staging
+
+The standalone reset above does not apply to Caddy staging. A failure during package installation can leave installed dependencies. Check dpkg --audit and the package history. A failure during unpacking can leave /opt/trusttunnel. Repeated staging intentionally refuses that path. Only quarantine that directory if it is known to belong to this staging attempt and no endpoint service or process uses it. Leave Caddy, SSH, the relay, shared packages and firewall untouched. The project lock cannot exclude external socket or filesystem changes, so recheck ownership and ports before future activation.
+
+Caddy staging can leave a private .tt-unpack.* directory after interruption, a partially populated endpoint directory containing credentials, and the dedicated account. Inspect ownership privately and preserve these files when diagnosing failure. Do not remove shared accounts or start the endpoint without certificates and the filter. A completed staging step intentionally leaves certs empty.
+
+Caddy staging also creates the storage directories and firewall.json. This file alone does not mean the filter is active. Preserve unrelated tables and lists. Before a fresh retry, quarantine only files known to be from the interrupted staging attempt, including its firewall.json.
+
+After [Caddy staging](INSTALL_CADDY.md), verify the original Caddy service and relay independently. The target never replaces the Caddy binary or its configuration. If either changed, investigate separately before retrying. Do not run the relay installer as a rollback procedure. It can replace an L4-enabled binary with stock Caddy. A later live cutover requires a separate, tested rollback procedure.
+
+### Interrupted Caddy certificate deployment
+
+Wait for the certificate job to finish. Check the service state and the last deployment result before retrying. A crash can leave a private .pair-* staging directory or a stopped endpoint. Do not select a pair by timestamp alone. Preserve the active directory and the private cert-* backups. Never print key contents. A normal failed readiness check triggers an attempted exchange back to the old pair. A failed stop, exchange or restart can require manual recovery.
+
+For recovery on an already provisioned endpoint, keep it stopped and prevent concurrent certificate jobs. Validate the candidate chain, hostname, dates and key match before restoring a complete pair. Use the documented root:trusttunnel permissions. Verify the configured listener and firewall before resuming service, then check the served certificate. An unchanged pair does not start a stopped endpoint. Keep a staging-only host stopped. Do not change relay keys or restart Caddy.
+
+### Return to stock Caddy after an L4 switch
+
+This is a recovery checklist for a future approved window. Stage 4 rehearses process replacement only. Stage 6 requires a separately tested timed rollback and independent SSH and console access. A stop and start can drop active relay connections.
+
+1. Before switching, identify the actual executable, Caddyfile, working directory, imports, service environment, capabilities, unit and overrides. Save the original binary and matching files with ownership, modes, ACLs and extended attributes in a private root-only directory. Record SHA-256 values and the original service state. Preserve certificate storage in place. Validate the saved configuration with the saved binary, original environment and matching import layout. Abort if any input is missing or changed. Keep the saved pair until acceptance.
+2. Trigger recovery on validation or start failure, incorrect listeners, relay failure, loss of management access or failed acceptance. Leave the rollback timer armed. Exclude concurrent updates. Keep the VPN stopped during recovery and retain its filter. Keep the existing SSH session open. Do not change unrelated firewall rules, proxy services or certificate state.
+3. Stop Caddy before replacing either file. Verify the backup hashes. Stage copies beside their destinations with original metadata, restore any changed imports and service overrides, then rename each file into place. Two renames are not atomic together. After interruption keep Caddy stopped and restore the entire saved set again. Reload systemd unit definitions only if they changed. Recheck hashes, file capabilities and service permissions. Validate the restored Caddyfile with the restored executable under the original service environment before starting. Stock Caddy rejects the L4 block.
+4. Start the original service and check the actual executable and TCP 80/443 ownership. Check that the added 8444 listener is gone. Verify the public relay certificate, HTTPS, a fresh Telegram connection, SSH from another session and the original firewall baseline. If a check fails, use the console to diagnose the saved configuration and service logs. Keep a failed VPN stopped. Disarm the timer only after confirmed recovery. Preserve the backup for review.
+
+The [isolated rehearsal](../tests/caddy_rollback.sh) uses temporary files, a standard-module build and a synthetic relay. It does not install a timer or exercise live systemd recovery.

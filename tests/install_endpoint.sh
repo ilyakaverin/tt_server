@@ -15,7 +15,7 @@ set -eu
 test "$1" = -V && test "$2" = 1.3.1 || exit 1
 test "$3" = -p && test -f "$4" || exit 1
 test "$5" = -o || exit 1
-mkdir "$6"
+mkdir -m 0777 "$6"
 STUB
 sha256sum install.sh "$archive" >config/trusttunnel.sha256
 cat >curl <<'STUB'
@@ -40,6 +40,7 @@ for damage in install.sh "$archive"; do
 done
 damage='' bash "$installer" "$fixture/out"
 test -d out
+test "$(stat -c %a out)" = 700
 if damage='' bash "$installer" "$fixture/out" 2>error; then exit 1; fi
 grep -q 'Expected a new' error
 sed -i '2d' config/trusttunnel.sha256

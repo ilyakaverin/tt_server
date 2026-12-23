@@ -1,0 +1,50 @@
+name: Reproducible Caddy L4
+on:
+  push:
+    branches: [main]
+    paths: &watched_paths
+      - .github/workflows/build-caddy.yml
+      - scripts/build-caddy-l4.sh
+      - tests/caddy_l4.py
+      - config/caddy-l4.sha256
+      - templates/Caddyfile.l4.in
+      - templates/caddy-http01.caddy
+      - lib/caddy_routes.py
+      - tests/check_caddy_routes.py
+      - tests/caddy_rollback.sh
+      - tests/lifecycle_guest.sh
+      - tests/lifecycle_vm.sh
+  pull_request:
+    branches: [main]
+    paths: *watched_paths
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.5'
+          cache: false
+      - run: bash scripts/build-caddy-l4.sh
+      - run: PYTHONPATH=. python3 -B tests/check_caddy_routes.py caddy-build/first/caddy
+      - run: timeout 120 bash tests/caddy_rollback.sh
+      - name: Reboot an offline Ubuntu guest and restore stock Caddy
+        run: bash tests/lifecycle_vm.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: caddy-l4-linux-amd64
+          if-no-files-found: error
+          path: |
+            caddy-build/first/caddy
+            caddy-build/first/SHA256SUMS
+            caddy-build/first/modules.txt
+            caddy-build/first/versions.txt
+            caddy-build/first/go.mod
+            caddy-build/first/go.sum
+            caddy-build/first/main.go

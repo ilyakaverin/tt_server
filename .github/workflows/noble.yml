@@ -1,0 +1,109 @@
+name: Ubuntu 24.04 prerequisites
+on:
+  push:
+    branches: [main]
+    paths: &watched_paths
+      - lib/caddy_health.py
+      - lib/endpoint_health.py
+      - lib/doctor.py
+      - lib/firewall_watch.py
+      - tests/test_caddy_health.py
+      - tests/test_endpoint_identity.py
+      - lib/caddy_endpoint.py
+      - lib/endpoint_config.py
+      - .github/workflows/noble.yml
+      - bootstrap.sh
+      - Makefile
+      - scripts/preflight.sh
+      - scripts/dependencies.sh
+      - tests/preflight.sh
+      - lib/nft_filter.py
+      - tests/test_nft_filter.py
+      - tests/firewall_egress.sh
+      - tests/firewall_guard.sh
+      - tests/firewall_caddy.sh
+      - lib/firewall_ready.py
+      - scripts/endpoint-user.sh
+      - tests/endpoint_user.sh
+      - tests/test_caddy_endpoint.py
+      - scripts/install.sh
+      - scripts/install-endpoint.sh
+      - tests/install_flow.sh
+      - tests/nftables_ordering.sh
+      - systemd/*.service
+      - systemd/*.timer
+      - tests/firewall_activate.sh
+      - tests/firewall_transaction.sh
+      - tests/firewall_replies.sh
+  pull_request:
+    branches: [main]
+    paths: *watched_paths
+permissions:
+  contents: read
+jobs:
+  prerequisites:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check distribution allowlist and cloud-init handling
+        run: bash tests/preflight.sh
+      - name: Bootstrap dependencies on disposable runner
+        run: |
+          sudo sh bootstrap.sh
+          sudo make check
+          certbot --version
+          nft --version
+          python3 --version
+      - name: Run local checks
+        run: |
+          shellcheck -x bootstrap.sh scripts/*.sh tests/*.sh
+          python3 -B -m unittest discover -s tests
+          bash tests/install_endpoint.sh
+          bash tests/nftables_ordering.sh
+      - name: Test isolated installation and permissions
+        run: |
+          # Ubuntu restricts unprivileged user namespaces. Allow only the
+          # temporary runner copy used by these three tests.
+          if [[ $(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo 0) == 1 ]]; then
+            tools=$(mktemp -d)
+            cp /usr/bin/unshare "$tools/unshare"
+            cat > "$tools/profile" <<EOF
+          abi <abi/4.0>,
+          profile tt-ci-unshare $tools/unshare flags=(unconfined) {
+            userns,
+          }
+          EOF
+            sudo apparmor_parser -a "$tools/profile"
+            trap 'sudo apparmor_parser -R "$tools/profile"' EXIT
+            export PATH="$tools:$PATH"
+          fi
+          bash tests/install_flow.sh
+          unshare -Ur bash tests/endpoint_user.sh
+          unshare -Ur bash tests/runtime_locks.sh
+      - name: Verify dedicated account on ephemeral runner
+        run: |
+          sudo bash scripts/install-endpoint.sh /opt/trusttunnel
+          sudo stat -c '%u:%g:%a %n' /opt/trusttunnel /opt/trusttunnel/trusttunnel_endpoint
+          sudo python3 -B - <<'PY'
+          import secrets
+          from lib.caddy_endpoint import ROOT, create
+          create(ROOT, "vpn.test", "fixture", secrets.token_hex(24))
+          PY
+          sudo sh scripts/endpoint-user.sh --pending-certificate
+          sudo python3 -B -c 'from lib.caddy_endpoint import validate; validate()'
+          test "$(id -u trusttunnel)" -ne 0
+          test "$(sudo stat -c '%U:%G:%a' /opt/trusttunnel/credentials.toml)" = root:trusttunnel:640
+          sudo runuser -u trusttunnel -- test ! -w /opt/trusttunnel
+      - name: Check both filter modes in isolated network namespaces
+        run: |
+          sudo bash tests/firewall_activate.sh
+          sudo bash tests/firewall_transaction.sh
+          sudo bash tests/firewall_replies.sh
+          sudo bash tests/firewall_caddy.sh
+          for port in 443 8443; do
+            sudo bash tests/firewall_egress.sh "$port"
+            sudo bash tests/firewall_guard.sh "$port"
+          done

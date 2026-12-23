@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
-.PHONY: help preflight deps check version install-trusttunnel website start stop restart status logs stats doctor update backup install
+.PHONY: help check-webroot preflight deps check version install-trusttunnel website start stop restart status logs stats doctor update backup install install-caddy
 help:
-	@printf '%s\n' 'install    Experimental fresh installation' 'preflight  Check supported environment' 'deps       Install missing dependencies' 'check      Check environment and tools' 'version    Show project version' 'install-trusttunnel  Install official endpoint and run setup wizard' 'website    Configure optional static website' 'start      Start VPN' 'stop       Stop VPN' 'restart    Restart VPN' 'status     Show component status' 'logs       Show recent VPN logs' 'stats      Show firewall counters' 'doctor     Diagnose server health' 'update     Refresh IP lists' 'backup     Create local backup'
+	@printf '%s\n' 'install    Experimental fresh installation' 'install-caddy  Stage verified endpoint beside existing Caddy (no activation)' 'check-webroot  Probe local VPN HTTP-01 route without issuance' 'preflight  Check supported environment' 'deps       Install missing dependencies' 'check      Check environment and tools' 'version    Show project version' 'install-trusttunnel  Install official endpoint and run setup wizard' 'website    Configure optional static website' 'start      Start VPN' 'stop       Stop VPN' 'restart    Restart VPN' 'status     Show component status' 'logs       Show recent VPN logs' 'stats      Show firewall counters' 'doctor     Diagnose server health' 'update     Refresh IP lists' 'backup     Create local backup'
 preflight:
 	@sh scripts/preflight.sh
 deps:
@@ -31,7 +31,7 @@ restart:
 	@systemctl is-active trusttunnel.service
 
 status:
-	@for unit in trusttunnel.service tt-firewall-watch.timer nginx.service; do printf '%s: ' "$$unit"; systemctl is-active "$$unit" || :; done
+	@python3 -m lib.caddy_health
 	@systemctl list-timers --all tt-firewall-watch.timer --no-pager
 
 logs:
@@ -55,3 +55,9 @@ backup:
 
 install:
 	@bash scripts/install.sh
+
+install-caddy:
+	@bash scripts/install.sh --caddy
+
+check-webroot:
+	@python3 -B -m lib.acme_webroot

@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
+cp systemd/tt-*.service systemd/tt-*.timer "$work/"
 # Replace only the absent endpoint executable for systemd-analyze verify.
 sed 's|^ExecStart=/opt/trusttunnel/trusttunnel_endpoint .*|ExecStart=/bin/true|' \
     systemd/trusttunnel.service >"$work/trusttunnel.service"
@@ -18,7 +19,7 @@ ExecStart=/bin/true
 ExecStop=/bin/true
 UNIT
 if ! SYSTEMD_LOG_LEVEL=debug LC_ALL=C systemd-analyze verify \
-    "$work/trusttunnel.service" "$work/nftables.service" >"$work/log" 2>&1; then
+    "$work"/*.service "$work"/*.timer >"$work/log" 2>&1; then
     tail -40 "$work/log" >&2
     exit 1
 fi

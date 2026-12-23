@@ -475,3 +475,155 @@ The P0 code defects C1 and C2 and every P1 item are fixed in code. Release remai
 - Reproduced SC1073/SC1072. Replaced the dynamic test operator with explicit directory and regular-file tests. Added negative tests for both wrong types. Ownership, modes and symlink rejection are unchanged. Documented optional lint and scoped SC2016 to the runuser command because the inner shell expands $f.
 - Passed locally: ShellCheck 0.11.0 (`shellcheck -x bootstrap.sh scripts/*.sh tests/*.sh`), `python3 -B -m unittest discover -s tests` (87 tests), preflight, install_endpoint, install_flow (10 cases), `unshare -Ur bash tests/endpoint_user.sh`, runtime_locks under unshare -Ur, nftables_ordering and git diff --check.
 - No unit changes, separate systemd-analyze verify, privileged network checks, VM tests or server operations. Phase 2 pending owner approval.
+
+## 2026-12-21 — Caddy L4 baseline (0.1–0.4)
+
+Read-only host checks with systemctl, ss, free, df, vmstat, nft and certificate metadata. See [progress](PROGRESS.md) for measurements and unresolved renewal and recovery checks. Existing relay and proxy services were active. The proxy uses a wildcard listener protected by an input drop outside loopback. Preserve that rule. No service changes, external probes, recovery drills or VPN tests.
+
+### 2026-12-21 — baseline follow-up
+
+Host journal confirms automatic TLS management, issuance and ACME renewal information retrieval. Renewal itself remains untested. The relay installer replaces Caddy with a stock binary. SSH and all three services active. Owner confirms independent console access. No load or recovery tests.
+
+Candidate for 1.1 based on module metadata only — [caddy-l4 v0.1.2](https://proxy.golang.org/github.com/mholt/caddy-l4/@v/v0.1.2.mod) declares Caddy v2.11.4. No build or SNI tests yet.
+
+1.1 harness preflight only. Python import and direct loopback TLS connections to both synthetic backends passed with Caddy launch stubbed. Build, routing and negative SNI tests pending.
+
+### 2026-12-21 — 1.1 isolated SNI check
+
+Initial run 50907146767 failed before build because GOPATH was under the module root. After separating the source directory, [job 157142787324](https://github.com/ilyakaverin/tt_server/actions/runs/50907327608/job/157142787324) passed on c19fa1f. Verified module checks, TLS passthrough to two synthetic backends, h2 negotiation and rejection of missing and unknown SNI. No HTTP/2 application, VPN or Telegram traffic tested.
+
+### 2026-12-21 — 1.2 pinned endpoint behind Caddy
+
+Run 50908155265 sampled closed connections. [Corrected run](https://github.com/ilyakaverin/tt_server/actions/runs/50908654878/job/157147336263) passed HTTP/2 CONNECT _check (200 valid, 407 wrong or missing credentials) with only HTTP/2 enabled and the IPv4 UDP port free. The established TCP peer is Caddy. Source IP bans on the endpoint would affect all proxied users. Keep authorization mandatory even on loopback and enforce any per-source policy before proxying. No actual tunneled egress or live services tested.
+
+### 2026-12-21 — 1.3 shared listener
+
+After adding the required VPN mode to the fixture, [CI 76bebf9](https://github.com/ilyakaverin/tt_server/actions/runs/50910210476/job/157152679835) confirmed the Linux CLI connected signal, established sockets before and after the relay suite, and four successful HTTPS and WebSocket carrier tests. Loopback and echo backend only. No mobile clients, real Telegram, tunnel egress or live cutover tested.
+
+### 2026-12-21 — 2.1 Ubuntu 24.04 prerequisites
+
+Run 50910945945 failed on user namespace UID mapping. [Job 157155762085](https://github.com/ilyakaverin/tt_server/actions/runs/50911113331/job/157155762085) passed bootstrap, make check, Certbot 2.9.0, ShellCheck, 87 Python tests and all documented local shell tests including ten simulated installs. The workflow scopes the namespace exception to a temporary runner binary. Ubuntu 26.04 and Debian 13 were exercised with stubbed OS metadata only. No live install or firewall changes.
+
+### 2026-12-21 — 2.2 staged Caddy installation
+
+[Ubuntu job 157161473194](https://github.com/ilyakaverin/tt_server/actions/runs/50912785078/job/157161473194) passed ShellCheck, 87 Python tests, 10 standalone and 10 Caddy simulated installation cases, permissions, locks and ordering. Local syntax, make dry run and read-only comparison of systemd MainPID against TCP listeners passed. No endpoint staging, package changes or service operations on the VPS. Local endpoint configuration and activation remain pending.
+
+### 2026-12-21 — 2.3 loopback staging
+
+Initial failures exposed a merged prompt/status line and an unpacked directory with mode 0777. At 36dac11 the [Ubuntu job](https://github.com/ilyakaverin/tt_server/actions/runs/50916601633/job/157174515898) confirmed mode 0700 before account setup, real non-root read-only access, 93 Python tests and shell checks. The [L4 job](https://github.com/ilyakaverin/tt_server/actions/runs/50916601421/job/157174515477) passed with generated settings and synthetic certificates. Account access and client traffic were separate tests. No production service or filter activation.
+
+### 2026-12-21 — 2.4 local reply filtering
+
+At 25fd997 the [Ubuntu job](https://github.com/ilyakaverin/tt_server/actions/runs/50918553457/job/157181158881) passed 94 Python tests, isolated local TCP and UDP checks, unrelated table comparison, 24 egress cases per layout, guard rejection of empty sets, missing rules and missing table, and restoration. The separate [L4 job](https://github.com/ilyakaverin/tt_server/actions/runs/50918553441/job/157181158420) passed. No live systemd stop, external SSH, production firewall or real tunneled egress was tested.
+
+### 2026-12-21 — 2.5 local health reporting
+
+At c191c1c, [Ubuntu](https://github.com/ilyakaverin/tt_server/actions/runs/50919410787/job/157184058237) passed 100 Python tests and the shell and namespace checks. [L4](https://github.com/ilyakaverin/tt_server/actions/runs/50919410839/job/157184058294) verified the local endpoint listener, certificate, SNI and h2 through the temporary frontend with a test trust root. No public 443, Certbot renewal or live systemd failure action was tested.
+
+### 2026-12-22 — 2.6 documentation review
+
+Checked local Markdown links and section anchors across nine documents, Bash syntax in the [staging guide](INSTALL_CADDY.md), and Make dry runs for install-caddy, status and doctor. [ADR 0002](adr/0002-caddy-l4.md) records the design and remaining integration gaps. Documentation only. No installation, certificate issuance, service changes or additional runtime tests.
+
+### 2026-12-22 — 3.1 Certbot webroot
+
+At 0edcd1a the [ACME job](https://github.com/ilyakaverin/tt_server/actions/runs/51020995583/job/157520680329) passed local HTTP-01 on TCP 80 against Pebble, certificate hostname and webroot authenticator checks, challenge cleanup, and before/after relay HTTPS checks with the same Caddy PID and leaf fingerprint. The [Ubuntu job](https://github.com/ilyakaverin/tt_server/actions/runs/51020995443/job/157520680522) passed 104 Python tests and the existing shell and network checks. The relay was a synthetic site with Caddy internal TLS. Public issuance, uninterrupted traffic, key deployment and renewal remain unverified.
+
+### 2026-12-22 — 3.2 certificate pair deployment
+
+After correcting a single-GID fixture, all 110 Python tests passed locally. The [final ACME job](https://github.com/ilyakaverin/tt_server/actions/runs/51022733908/job/157526599955) passed 15 selected tests, two Pebble issuances, access checks under real user accounts, mismatched key rejection, rollback, retry and unchanged deployment. Directory exchange used the runner filesystem. Service state, stop, start and readiness were mocked. No live service recovery, scheduled renewal or power loss test.
+
+### 2026-12-22 — 3.3 renewal continuity
+
+The initial fixture hit its one-second WebSocket idle deadline. With a ten-second LongPoll period in the test server, [1b441ef](https://github.com/ilyakaverin/tt_server/actions/runs/51024545498/job/157532723193) passed 59 fresh HTTPS checks and 59 echoes on one WebSocket through automatic Caddy internal leaf rotation and forced Certbot renewal against Pebble. The changed VPN certificate and key matched the renewed lineage after the hook. Caddy kept its PID. The endpoint was mocked inactive. Scheduled renewal, live Telegram and production routing remain untested.
+
+### 2026-12-22 — 4.1 reproducible Linux amd64 build
+
+After moving caches outside the Go module, the [baseline](https://github.com/ilyakaverin/tt_server/actions/runs/51040043136/job/157585634618) and [pinned rebuild](https://github.com/ilyakaverin/tt_server/actions/runs/51042971583/job/157595523723) produced four matching Caddy v2.11.4 binaries with L4 v0.1.2 and Go 1.26.5. Each job compared two builds byte for byte. Across jobs all four digests in [the manifest](../config/caddy-l4.sha256) matched. Both jobs passed loopback TLS passthrough, h2 ALPN and unknown or missing SNI rejection. GitHub reported a 36,397,081-byte artifact for 71d32e7. This checks repeatability on Ubuntu 24.04 hosted runners with network access. Production configuration and deployment remain pending.
+
+### 2026-12-22 — 4.2 shared listener candidate
+
+[CI ed96ef8](https://github.com/ilyakaverin/tt_server/actions/runs/51187418452/job/158097464320) adapted the complete synthetic candidate with the pinned binary. Assertions covered hostname rejection, exact SNI matches, ordered close fallback, loopback destinations, PROXY v2 only for the relay, required PROXY before TLS, HTTP listener addresses, protocols and read timeouts. Separately, stock Caddy 2.11.4 adapted the HTTP portion and the existing relay file with synthetic environment values. Relay routes including headers, errors, protocols and both read timeouts matched. The independent loopback SNI smoke test used its own configuration. Full provisioning, address forwarding at runtime and rollback remain unverified.
+
+### 2026-12-22 — 4.3 validation and return to stock
+
+[CI 01f5b8d](https://github.com/ilyakaverin/tt_server/actions/runs/51189558493/job/158104812394) validated the unmodified rendered candidate with the pinned L4 binary. A standard Caddy build from the same dependency tree rejected it. In isolated network and PID namespaces the test used temporary leaf certificates, a synthetic HTTP relay and an OpenSSL TLS backend. Across stock, L4 and restored stock runs the HTTP backend observed 127.0.0.2 via X-Forwarded-For. The VPN hostname reached the separate TLS backend through TCP 443. Both restored SHA-256 checks passed, relay HTTPS recovered and TCP 8444 was absent. No live binary, public CA, Telegram, TrustTunnel authentication, systemd transition or timed rollback was exercised by this test.
+
+### 2026-12-22 — 5.1 installer and regression checks
+
+[Ubuntu 24.04 job at 9be5b1c](https://github.com/ilyakaverin/tt_server/actions/runs/51190632619/job/158108486537) passed bootstrap, make check, ShellCheck, 110 Python tests, endpoint archive checks, 11 standalone and 12 Caddy install simulations, permission and lock checks, and dedicated account staging. Static systemd verification included all five services and three timers with a substitute endpoint executable and fixture nftables unit. Network namespace tests passed activation, transaction rollback and pending recovery, 12 reply cases, loopback isolation and 24 egress cases per port (443 and 8443), including separate guard checks for both layouts. The installer used simulated dependencies and service state. Live systemd transitions, public connectivity and reboot remain outside this run.
+
+### 2026-12-22 — 5.2 shared gateway
+
+The first run rejected the documentation-range destination. The [passing job](https://github.com/ilyakaverin/tt_server/actions/runs/51191920778/job/158112902203) kept private-network blocking enabled and routed a single origin alias inside the isolated topology. The HTTP/2 probe checked valid, wrong and absent credentials (200, 407, 407). A separate client namespace reached 443 and received refusals on TCP 8080, 8443 and 8444. Linux client 1.3.0 used SOCKS through endpoint 1.3.1. The observer saw 198.51.100.1 for TCP, UDP echo and DNS over UDP. Two echoes on one relay WebSocket bracketed the VPN tests. The [renewal regression](https://github.com/ilyakaverin/tt_server/actions/runs/51191357447/job/158110955832) passed with 56 echoes. No public IP, OS resolver leak test, live Telegram, mobile client or production firewall was involved.
+
+### 2026-12-23 — 5.3 firewall enforcement and timed stop
+
+The initial workflow stopped on SC2034. The [corrected Ubuntu job](https://github.com/ilyakaverin/tt_server/actions/runs/51192914909/job/158116303058) passed 24 egress cases for the Caddy layout across three UIDs, IPv4/IPv6, TCP/UDP and allowed/blocked destinations. The local reply exception, UDP denial and unchanged unrelated table passed. The separate standalone reply suite passed 12 cases.
+
+On the disposable VM the real systemd timer first verified the table. Removing it in the isolated namespace produced a watchdog failure and automatic endpoint stop after 30 seconds. TCP 8443 was gone. One relay WebSocket delivered 34 echoes including a post-stop check. Test unit copies used NetworkNamespacePath and a namespace-aware startup gate. This demonstrates delayed shutdown, with no guarantee of filtering during the gap. There was no live Telegram, production VPS, reboot or packet-loss measurement.
+
+### 2026-12-23 — 5.4 lifecycle and idle measurements
+
+The first boot attempt timed out after the baseline HTTPS response. The [successful job at 1394667](https://github.com/ilyakaverin/tt_server/actions/runs/51198584291/job/158135564613) used journal output and disabled the serial login prompt. QEMU/KVM ran Ubuntu 24.04 with two vCPUs, 2 GiB and no NIC. The guest used a local HTTP responder in place of Telegram and synthetic TLS leaves. Each gateway check covered relay HTTPS, endpoint listener identity, firewall verification, VPN leaf and h2 on TCP 443, and an active watchdog timer.
+
+| Test | Result | Scope |
+| --- | --- | --- |
+| Renewal | [Separate ACME run](https://github.com/ilyakaverin/tt_server/actions/runs/51191357447/job/158110955832) passed forced Certbot renewal and Caddy internal rotation during 56 echoes. The VM deployed a second synthetic pair to an active endpoint and verified the served leaf. | No public CA, scheduled Certbot run or established VPN session continuity test. |
+| Caddy restart | Both routes and filter checks recovered. | Fresh connections only. |
+| Endpoint restart | Both routes and filter checks recovered. | No reconnection timing. |
+| Guest reboot | Boot ID changed. Both routes, persistent filter restoration and timer checks passed. | One guest reboot with no external network. |
+| Operational rollback | Stopped and disabled VPN and watchdog timer. Restored stock binary and Caddyfile, matched hashes, validated and recovered relay HTTPS. Removed the test filter and verified no TCP listeners on 8443 or 8444. | Staged files and account left intact. No timed rollback, SSH recovery or VPS changes. |
+
+Idle samples used 10 seconds of per-service cgroup CPU time as a percentage of one vCPU and a final main-process proportional set size (PSS). No synthetic load. These are individual observations, not capacity estimates.
+
+| Process | PSS KiB | CPU % |
+| --- | ---: | ---: |
+| Stock Caddy | 49324 | 0.018 |
+| Caddy L4 | 49856 | 0.020 |
+| TrustTunnel | 11028 | 0.000 |
+
+The shared configuration added 11560 KiB (11.29 MiB) across these main processes. The measured CPU delta was 0.002 percentage points. Rounding and short sampling limit interpretation. Background jobs, production traffic, real lists and the Telegram backend are outside the comparison.
+
+### 2026-12-23 — 6.1 preflight
+
+The owner authorized preparation. All five relevant services were active. The root-only local backup matched 29 source files and the running Caddy executable. Four network exports passed their stored digest checks. No firewall restore was attempted. The owner reported a second session. Server checks identified one authenticated SSH login and one SSH transport. Agent access is separate. No live switch.
+
+### 2026-12-23 — 6.1 timed rehearsal
+
+A transient systemd timer drove the recovery script against disposable copies. Approved hashes restored both files, unknown edits were rejected, service actions were simulated and the unchanged live pair took the no-op path. A separate one-hour live timer was armed with no candidate changes registered. Invocation identifiers for SSH, Caddy and both proxies stayed unchanged. Before mutation verify the timer, register reviewed candidates, cover any new service state and confirm the independent SSH path. No automated full firewall replay or reboot persistence.
+
+### 2026-12-23 — 6.1 DNS preflight
+
+The selected VPN hostname differs from the active relay hostname and passed the installer network check. Three resolvers returned one matching IPv4 address each and no IPv6 records. The owner reconfirmed console access. Only one SSH transport was observed. No certificate request or service change.
+
+### 2026-12-23 — 6.2
+
+Staging passed, including profile validation, restricted ownership, active services and unchanged invocation IDs. The owner accepted a possible brief relay reconnect for HTTP-01 and authorized Certbot registration. One SSH transport observed.
+
+### 2026-12-23 — 6.2
+
+Caddy reloaded via SIGUSR1 with unchanged PID, relay leaf and HTTP 200. Webroot issuance and restricted pair deployment passed. Renewal hook installed and Certbot timer active. No L4 cutover.
+
+### 2026-12-23 — 6.2
+
+Initial lists passed a separate network namespace load. The live UID filter preserved stateless IPv4, IPv6 and relay rules. The endpoint listened only on IPv4 loopback. The served leaf, h2, authenticated check (200), incorrect and missing credentials (407 each) passed. Three timer checks succeeded. No public VPN listener or endpoint boot enablement. The existing recovery timer remains armed.
+
+### 2026-12-23 — 6.3
+
+Production candidate and downloaded build matched the reviewed checksums. Validation under the service account and comparison with current relay routes passed. Recovery rehearsal restored both fixture files.
+
+### 2026-12-23 — 6.3
+
+Owner approved cutover and confirmed Telegram through the proxy afterwards. Immediate and repeated HTTPS checks returned 200 with the prior leaf. Shared listener passed local h2, VPN leaf, positive and negative authentication, webroot and unmatched SNI checks. Unrelated network rules and SSH and proxy invocations matched. Off-host VPN and persistence pending.
+
+### 2026-12-23 — 6.4 import preparation
+
+The native export settings matched the expected credentials, server hostname, IPv4 endpoint, HTTP/2 and TLS verification. A single URI was extracted from multiline output into a root-only file outside the repository. Off-host import remains pending.
+
+### 2026-12-23 — 6.4 live acceptance
+
+The owner confirmed working VPN from the client after import and previously confirmed Telegram. Both paths had active connections. SSH and relay invocation IDs and the original stateless firewall rules matched. All 17 doctor probes passed. Boot enablement and the four scheduled tasks were verified. The recovery timer was stopped after acceptance and verified inactive. The next watchdog run succeeded. A live sample showed approximately 16 MiB for Caddy and 9.5 MiB for the endpoint in systemd MemoryCurrent, with no automatic restarts. Two SSH transports were briefly observed but only one authenticated login was confirmed. No production reboot, DNS leak measurement, load test or scheduled public renewal was performed.
+
+### 2026-12-23 — main integration
+
+Parsed the four workflow files and compared both event filters with each previous path list. Push and pull request events now target main. Workflow permissions remain read-only. Check the pull request and resulting main commit for the respective run conclusions.

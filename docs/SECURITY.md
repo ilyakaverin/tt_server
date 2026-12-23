@@ -10,7 +10,7 @@ The installer checks the official 1.3.1 archive and commit-pinned installation s
 
 Restrict configuration, certificate and credential permissions. Backups contain secrets, are local and unencrypted; store any exported copies securely. Automated restoration is pending.
 
-Updates validate candidates and retain last-good state on failures where recovery succeeds. Kernel and disk changes are not jointly atomic. Certificate replacement and rollback are not crash-atomic. Actual failure recovery and scheduled production renewal require further testing.
+Updates validate candidates and retain last-good state on failures where recovery succeeds. Kernel and disk changes are not jointly atomic. Standalone certificate deployment replaces two files separately. The Caddy mode exchanges a complete directory, but filesystem publication and service restart remain separate operations. Actual failure recovery and scheduled production renewal require further testing.
 
 Local doctor checks do not prove external availability or complete destination coverage.
 
@@ -27,7 +27,7 @@ These project limits allow headroom above the observed feeds and reject unusuall
 
 ## UDP tracking and idle clients
 
-The input chain sets a conntrack mark on packets arriving at the configured address and port. The output chain accepts a service UID reply only when conntrack identifies the reply direction and that mark is present. Avoid host firewall `notrack` rules on either direction of TCP or UDP 443 and avoid collisions with mark bit 0x40000000. The project guard verifies its own table only.
+In standalone mode the input chain sets a conntrack mark on packets arriving at the configured address and port. The output chain accepts a service UID reply only when conntrack identifies the reply direction and that mark is present. Avoid host firewall `notrack` rules on either direction of TCP or UDP 443 and avoid collisions with mark bit 0x40000000. The project guard verifies its own table only.
 
 After UDP state expires, the first server datagram can create a new unmarked flow. If the client address belongs to a blocked prefix, the normal egress rule drops that datagram. A new client connection can restore connectivity. Read the host's nf_conntrack_udp_timeout and nf_conntrack_udp_timeout_stream under /proc/sys/net/netfilter. Measure time between actual packets, since keepalives can refresh the entry even while an application request is waiting.
 
@@ -39,7 +39,7 @@ The pinned endpoint sets QUIC max idle timeout from client_listener_timeout_secs
 
 The UID filter must see the final destination. An upstream SOCKS5 proxy can move the destination connection to another process, so installation and doctor reject it. Private network access for tunneled clients must remain disabled. The operator-configured reverse proxy origin is separate. Recheck defaults against the [pinned settings implementation](https://github.com/TrustTunnel/TrustTunnel/blob/113cdc89559b9d2698e1477b3d0af89e95c0b7cf/lib/src/settings.rs) when changing the endpoint pin.
 
-An address change can prevent ingress marking for new local addresses and break replies to clients in blocked ranges. The periodic watchdog compares the live table with the saved configuration. Only doctor compares that configuration with the current default interface and checks the forwarding options. These checks do not prove which configuration a running process loaded.
+In standalone mode an address change can prevent ingress marking for new local addresses and break replies to clients in blocked ranges. The periodic watchdog compares the live table with the saved configuration. Doctor checks the current default interface and forwarding options. The Caddy watchdog also validates the local forwarding and authentication settings on disk. These checks do not prove which configuration a running process loaded.
 
 ## Runtime isolation
 
@@ -48,3 +48,19 @@ The endpoint unit limits device access, kernel settings, modules, kernel logs, c
 Root list jobs use a transient systemd service with DynamicUser, private temporary storage and read-only system files. The worker downloads and parses feeds, then passes two normalized lists through a bounded pipe. The caller validates both families before staging and checks protected addresses at staging time. Worker failure aborts the refresh without switching to root downloads. Non-root test invocations use the caller's own identity.
 
 The shared lock helper checks /run/tt-server (root, 0700) and its individual locks (root, 0600). It rejects symlinks, non-regular lock files and multiple hard links. Certificate deployment and backup share cert.lock. A different Certbot lineage produces a warning without logging the path. Review the certificate names locally with `certbot certificates` if a renewal was skipped.
+
+## Local HTTP/2 endpoint
+
+The upstream endpoint can accept a loopback listener without credentials. Caddy exposes that listener to external users. Staging requires a client. Keep certificate verification enabled on clients. Protect credentials.toml as plaintext and restrict membership of the service group. The service startup gate validates the managed port 8443, loopback listener, HTTP/2 only, fixed credentials file, nonempty client list and forwarding policy before filter activation. The standalone port 443 requires the original wildcard IPv4 listener. Configuration is root-managed. Concurrent administrative edits between checks and startup remain possible. Stop the service before editing. A direct invocation of the binary bypasses the systemd gate.
+
+Caddy mode reserves port 8443 for the local endpoint. Keep loopback connection tracking enabled. The reply exception matches the local TCP flow, not the identity of the connecting process. Any local process can attempt authentication. Outbound destination filtering applies only to sockets owned by the dedicated UID. A missing filter can allow traffic until the watchdog detects it and the stop job runs.
+
+## Caddy-mode certificate boundary
+
+Use a dedicated Certbot lineage for the configured VPN hostname. Keep Certbot archives, Caddy storage and private backups inaccessible to the service account. Only the deployed VPN pair belongs in /opt/trusttunnel/certs. Both regular files must be owned by root:trusttunnel with mode 0640, the directory 0750. Restrict group membership and audit inherited ACLs separately. Never grant the endpoint access to other TLS keys.
+
+The deploy hook expects standard numbered fullchain and privkey files under the matching Certbot archive. It validates the hostname, server chain, key correspondence and at least seven days of remaining certificate validity. Doctor warns earlier at 21 days. Keep privileged edits and service management serialized with deployment. The certificate lock coordinates project jobs but cannot prevent an independent administrator changing state.
+
+### Detection window after filter loss
+
+The watchdog checks periodically. If the table disappears just after a successful check, the endpoint can still forward traffic without the intended restrictions until systemd stops it. The [isolated timer test](https://github.com/ilyakaverin/tt_server/actions/runs/51192914909/job/158116303058) observed 30 seconds from deletion to inactivity. Scheduling, verification and stop latency can extend that window. This measurement is no upper bound. The test did not measure packets during the gap. A deployment requiring uninterrupted enforcement needs additional protection before cutover.

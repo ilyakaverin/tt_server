@@ -6,18 +6,67 @@ sh scripts/preflight.sh
 lock_path=$(sh scripts/lock-path.sh install)
 exec 9>>"$lock_path"
 flock -n 9
-for p in /opt/trusttunnel /etc/tt-server/firewall.json /var/lib/tt-server/lists/active /etc/systemd/system/trusttunnel.service; do
-    if [[ -e "$p" || -L "$p" ]]; then echo "Existing installation: $p" >&2; exit 1; fi
-done
-if [[ "$(systemctl show -p LoadState --value trusttunnel.service)" != not-found ]]; then echo "Existing endpoint unit" >&2; exit 1; fi
+mode=standalone
+if (( $# )); then
+    if [[ $# != 1 || $1 != --caddy ]]; then echo "Unexpected install arguments" >&2; exit 1; fi
+    mode=caddy
+fi
+
+check_fresh() {
+    local p tables state
+    for p in /opt/trusttunnel /etc/tt-server/firewall.json /var/lib/tt-server/lists/active /etc/systemd/system/trusttunnel.service; do
+        if [[ -e "$p" || -L "$p" ]]; then echo "Existing installation: $p" >&2; exit 1; fi
+    done
+    state=$(systemctl show -p LoadState --value trusttunnel.service)
+    if [[ $state != not-found ]]; then echo "Existing endpoint unit" >&2; exit 1; fi
+    tables=$(nft list tables)
+    if grep -Eq '^table inet tt_filter([[:space:]]|$)' <<<"$tables"; then
+        echo "Existing inet tt_filter table. See docs/INSTALL_RECOVERY.md before retrying." >&2
+        exit 1
+    fi
+}
+
+check_caddy() {
+    local pid port listeners line busy
+    systemctl is-active --quiet caddy.service
+    pid=$(systemctl show -p MainPID --value caddy.service)
+    [[ $pid =~ ^[1-9][0-9]*$ ]] || { echo "Missing Caddy PID" >&2; exit 1; }
+    for port in 80 443; do
+        listeners=$(ss -H -ltnp "sport = :$port")
+        while IFS= read -r line; do
+            if [[ $line != *"pid=$pid,"* || $line == *'pid='*'pid='* ]]; then
+                echo "Expected only caddy.service on TCP $port" >&2
+                exit 1
+            fi
+        done <<<"$listeners"
+    done
+    busy=$(ss -H -ltn 'sport = :8443 or sport = :8444')
+    if [[ -n $busy ]]; then echo "Required local TCP port occupied" >&2; exit 1; fi
+}
+
+check_ports() {
+    local tcp udp
+    if [[ $mode == caddy ]]; then
+        check_caddy
+        return
+    fi
+    tcp=$(ss -H -ltn 'sport = :80 or sport = :443')
+    udp=$(ss -H -lun 'sport = :443')
+    if [[ -n "$tcp" || -n "$udp" ]]; then echo "Required port occupied" >&2; exit 1; fi
+}
+
+check_fresh
+check_ports
 make deps
-tcp=$(ss -H -ltn 'sport = :80 or sport = :443')
-udp=$(ss -H -lun 'sport = :443')
-if [[ -n "$tcp" || -n "$udp" ]]; then echo "Required port occupied" >&2; exit 1; fi
-tables=$(nft list tables)
-if grep -Eq '^table inet tt_filter([[:space:]]|$)' <<<"$tables"; then
-    echo "Existing inet tt_filter table. See docs/INSTALL_RECOVERY.md before retrying." >&2
-    exit 1
+# Package operations can take time. Recheck before writing endpoint files.
+check_fresh
+check_ports
+if [[ $mode == caddy ]]; then
+    python3 -m lib.caddy_endpoint
+    sh scripts/endpoint-user.sh --pending-certificate
+    echo
+    echo 'CADDY STAGED: local endpoint configured. Certificate and activation pending.'
+    exit 0
 fi
 read -r -p 'Endpoint hostname (lowercase, use the same name in the wizard): ' domain
 python3 -m lib.install_network "$domain"

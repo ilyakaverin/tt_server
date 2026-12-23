@@ -1,0 +1,86 @@
+name: Caddy L4 smoke test
+on:
+  push:
+    branches: [main]
+    paths: &watched_paths
+      - lib/caddy_health.py
+      - lib/endpoint_health.py
+      - lib/caddy_endpoint.py
+      - lib/endpoint_config.py
+      - tests/caddy_l4.py
+      - tests/l4_endpoint.py
+      - tests/l4_coexist.py
+      - tests/gateway.py
+      - tests/gateway.sh
+      - tests/gateway_watch.sh
+      - lib/firewall_watch.py
+      - systemd/tt-firewall-*
+      - systemd/trusttunnel.service
+      - tests/relay_renewal_test.go
+      - lib/caddy_routes.py
+      - templates/Caddyfile.l4.in
+      - templates/caddy-http01.caddy
+      - scripts/install-endpoint.sh
+      - config/trusttunnel.sha256
+      - .github/workflows/caddy-l4.yml
+  pull_request:
+    branches: [main]
+    paths: *watched_paths
+permissions:
+  contents: read
+jobs:
+  sni:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.5'
+          cache: false
+      - name: Verify and unpack official endpoint
+        run: bash scripts/install-endpoint.sh "$RUNNER_TEMP/endpoint"
+      - uses: actions/checkout@v6
+        with:
+          repository: telegramdesktop/tproxy-server
+          ref: c8adb8b7c6b7fc46c12ae3acb68be9070c26a8e8
+          path: relay
+          persist-credentials: false
+      - name: Verify Linux client 1.3.0
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 2 -o client.tar.gz https://github.com/TrustTunnel/TrustTunnelClient/releases/download/v1.3.0/trusttunnel_client-v1.3.0-linux-x86_64.tar.gz
+          echo '99e764bb2c080f7a60c441b51ad75fa7ec00e6c8a80afe36030af37201ba32f7  client.tar.gz' | sha256sum -c -
+          mkdir client
+          tar -xf client.tar.gz -C client
+          echo "TT_TEST_CLIENT=$(find "$PWD/client" -type f -name trusttunnel_client)" >> "$GITHUB_ENV"
+      - name: Test TLS passthrough and SNI routing
+        env:
+          GOTOOLCHAIN: local
+          RELAY_SOURCE: ${{ github.workspace }}/relay
+          TT_TEST_ENDPOINT: ${{ runner.temp }}/endpoint/trusttunnel_endpoint
+          TT_GATEWAY_DIR: ${{ runner.temp }}/gateway
+        run: |
+          mkdir -m 700 "$TT_GATEWAY_DIR"
+          python3 -B tests/caddy_l4.py
+      - name: Simultaneous relay and VPN traffic in isolated namespaces
+        run: |
+          work="$RUNNER_TEMP/gateway"
+          cp tests/relay_renewal_test.go relay/internal/server/
+          (cd relay && go test -c -o "$work/relay-test" ./internal/server)
+          cp "$TT_TEST_CLIENT" "$work/client"
+          cp "$RUNNER_TEMP/endpoint/trusttunnel_endpoint" "$work/endpoint"
+          timeout 90 bash tests/gateway.sh "$work"
+      - name: Verify filtering and automatic endpoint stop with relay traffic
+        run: |
+          if ! command -v nft; then
+            sudo apt-get update
+            sudo apt-get install -y nftables
+          fi
+          shellcheck -x tests/gateway*.sh
+          sudo bash tests/firewall_egress.sh 8443
+          sudo bash tests/firewall_caddy.sh
+          sudo bash tests/firewall_replies.sh
+          timeout 110 bash tests/gateway_watch.sh

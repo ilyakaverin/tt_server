@@ -31,6 +31,7 @@ class Deployment(unittest.TestCase):
             "/etc/letsencrypt/live": self.live.parent,
         }.get(path, Path(path))))
         self.enterContext(patch.object(cert_deploy, "runtime_lock", side_effect=lambda *_: (base / "lock").open("a")))
+        self.enterContext(patch.object(cert_deploy, "managed_port", return_value=443))
         self.enterContext(patch("os.geteuid", return_value=0))
         self.enterContext(patch("os.umask"))
         self.enterContext(patch("os.chown"))

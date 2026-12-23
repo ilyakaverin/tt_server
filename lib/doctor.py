@@ -6,7 +6,9 @@ from lib.nft_guard import check
 from lib.endpoint_identity import check_identity
 from lib.endpoint_config import checked_vpn
 from lib.install_network import check_network
-from lib.endpoint_health import listeners
+from lib.endpoint_health import listeners, managed_port
+from lib.caddy_health import route, EXTERNAL
+from lib.caddy_endpoint import validate
 from lib.cert_deploy import managed_lineage
 from lib.update_state import check_refresh
 
@@ -58,12 +60,25 @@ def main():
         probe(f"{name} enabled and active", lambda name=name: check_timer(name))
     probe("Last list update and freshness", lists)
     probe("Verified snapshot and live firewall", firewall)
-    probe("Endpoint TCP and UDP listeners", listeners)
+    try:
+        port = managed_port()
+    except (OSError, ValueError, KeyError, TypeError):
+        port = None
+        failures.append("listener mode")
+        print("FAIL: invalid or unavailable listener configuration")
+    if port == 8443:
+        probe("Local HTTP/2 configuration and authentication", validate)
+        probe("Endpoint TCP 127.0.0.1:8443", listeners)
+        probe("Caddy active", lambda: run("systemctl", "is-active", "caddy.service"))
+        probe("Local Caddy SNI, certificate and HTTP/2", route)
+    elif port == 443:
+        probe("Endpoint TCP and UDP listeners", listeners)
     probe("TLS certificate valid for at least 21 days", lambda: run("openssl", "x509", "-in", "/opt/trusttunnel/certs/cert.pem", "-noout", "-checkend", "1814400"))
     probe("TLS certificate matches Certbot", lambda: certificate_matches(Path("/opt/trusttunnel")))
-    if subprocess.run(["systemctl", "is-enabled", "--quiet", "nginx.service"]).returncode == 0:
+    if port == 443 and subprocess.run(["systemctl", "is-enabled", "--quiet", "nginx.service"]).returncode == 0:
         probe("Optional nginx active", lambda: run("systemctl", "is-active", "nginx.service"))
         probe("Optional local website", lambda: run("curl", "-fsS", "--max-time", "10", "-o", "/dev/null", "http://127.0.0.1:8080/"))
+    print(EXTERNAL)
     print("DOCTOR FAILED" if failures else "DOCTOR OK")
     return int(bool(failures))
 

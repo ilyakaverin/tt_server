@@ -1,19 +1,25 @@
 # tt_server
 
+Current priority — [Caddy L4 integration](docs/CADDY_L4_PLAN.md) · [Progress](docs/PROGRESS.md)
+
 Minimal TrustTunnel endpoint management and server-side destination-IP filtering.
 
 **[0.1.0-alpha](docs/RELEASE_NOTES_v0.1.0-alpha.md) · Experimental.** Individual components have been exercised on an existing Ubuntu server; the integrated installer has not been tested on a clean VPS. Do not use it to upgrade an existing installation.
 
 ## Requirements
 
-- Ubuntu 26.04 LTS or Debian 13, x86_64, systemd and root access.
+- Ubuntu 24.04 LTS, Ubuntu 26.04 LTS or Debian 13, x86_64, systemd and root access.
 - Public IPv4, a single default IPv4 interface, a domain pointing to the server, working DNS and outbound HTTPS.
-- TCP 80 reachable for ACME HTTP-01; TCP/UDP 443 available for the endpoint.
+- Standalone mode requires TCP 80 reachable for ACME HTTP-01; TCP/UDP 443 available for the endpoint.
 - Configure host/provider firewall separately and preserve SSH access. The project does not configure a general host firewall.
 
 If cloud-init is installed, preflight waits for completion. Exit code 2 produces a warning and lets installation and diagnostics continue. Review recoverable errors with `cloud-init status --long`. Other nonzero codes fail preflight.
 
-## Experimental installation
+## Experimental Caddy staging
+
+For an existing Caddy deployment, follow the [staging guide](docs/INSTALL_CADDY.md) on a disposable host. `make install-caddy` prepares a local HTTP/2 endpoint and the service account. It leaves Caddy configuration, live filtering and VPN activation to later steps. See [ADR 0002](docs/adr/0002-caddy-l4.md) and [Caddy recovery](docs/INSTALL_RECOVERY.md#caddy-staging).
+
+## Experimental standalone installation
 
 On a fresh disposable VPS with Git installed, as root:
 
@@ -68,7 +74,9 @@ All service stops, including watchdog stops and certificate restarts, allow ten 
 
 ## Host firewall maintenance
 
-Keep connection tracking enabled in both directions for TCP and UDP port 443. Do not apply `notrack` to endpoint traffic. Preserve the conntrack mark bit `0x40000000`. A client in a blocked range can lose a delayed QUIC reply after a long idle period. See [UDP tracking limitations](docs/SECURITY.md#udp-tracking-and-idle-clients).
+For Caddy, keep loopback connection tracking enabled and retain the existing relay firewall. See the [local filter](docs/ARCHITECTURE.md#local-caddy-filter).
+
+For standalone mode, keep connection tracking enabled in both directions for TCP and UDP port 443. Do not apply `notrack` to endpoint traffic. Preserve the conntrack mark bit `0x40000000`. A client in a blocked range can lose a delayed QUIC reply after a long idle period. See [UDP tracking limitations](docs/SECURITY.md#udp-tracking-and-idle-clients).
 
 The project unit uses `PartOf=nftables.service` and `After=nftables.service`. A systemd stop of nftables also stops the endpoint first. A restart of nftables schedules a restart of a running endpoint, whose startup gate restores and checks the filter before launching TrustTunnel. Starting TrustTunnel does not pull in nftables.service. After a separate stop and start of nftables, start TrustTunnel explicitly and run `make doctor`.
 
@@ -89,11 +97,13 @@ Run from /opt/tt-server as root.
 
 | Command | Purpose |
 | --- | --- |
+| make check-webroot | Prepare and probe the [local HTTP-01 route](docs/INSTALL_CADDY.md#optional-http-01-check-on-a-disposable-host) without certificate issuance |
+| make install-caddy | Prepare a local endpoint on a disposable Caddy host only |
 | make help | Available commands |
 | make check | Environment and tools |
 | make version | Project version (0.1.0-alpha) |
 | make start / stop / restart | Endpoint lifecycle |
-| make status | Endpoint, watchdog and nginx status |
+| make status | Endpoint, watchdog, local listeners and mode-specific services |
 | make logs | Recent endpoint journal |
 | make stats | Active snapshot counts and firewall counters |
 | make doctor | Local health checks |
@@ -103,6 +113,10 @@ Run from /opt/tt-server as root.
 
 Client configuration links can be generated with the official endpoint CLI from /opt/trusttunnel: `./trusttunnel_endpoint vpn.toml hosts.toml -c USER -a HOSTNAME`. Treat generated links as credentials.
 
+### Caddy diagnostics
+
+Run `make status` as root for the local service summary and `make doctor` for checks that return a failure code. In Caddy mode both inspect TCP 127.0.0.1:8443 and probe 127.0.0.1:443 using the configured VPN hostname as SNI. They require Caddy ownership of TCP 443, a system-trusted certificate matching the hostname and deployed leaf, and h2 negotiation. Configure Caddy to accept local connections too. Until activation these checks can report missing services and certificates. Confirm public reachability and tunneled traffic separately with an off-host client.
+
 ## List refresh diagnostics
 
 Run `make doctor` to check the last refresh, active list age and persistent enablement and activity of the watchdog, update, Certbot and certificate reconciliation timers. The age limit defaults to 72 hours. To change it, set the optional positive integer field `max_list_age_hours` in /etc/tt-server/firewall.json. A verified unchanged download renews freshness. Until the first tracked update, doctor uses the active pointer's modification time. After upgrading, run `make update` to establish a fresh record.
@@ -111,7 +125,7 @@ A failure or incomplete refresh makes doctor fail. If an update is running, repe
 
 ## Maintenance
 
-The update timer refreshes lists daily around 04:00 UTC with randomized delay. The watchdog checks endpoint identity and the live filter approximately every 30 seconds. A failed check requests shutdown if the same instance is still active or systemd properties cannot be read. If the endpoint is no longer active or has restarted, the journal shows `FIREWALL CHECK SKIPPED` and the next timer run checks the active instance. Certbot renews the certificate and invokes the deployment hook. The persistent tt-cert-reconcile.timer retries deployment at 02:00 and 14:00 UTC. An unchanged pair does not restart the endpoint. After a certificate change on a running endpoint, deployment waits about ten seconds for the active service and its TCP and UDP listeners. Unrelated website or environment failures do not trigger rollback. The doctor command separately checks for a Certbot fullchain mismatch and less than 21 days of validity. Check timer status with `systemctl list-timers --all` and inspect journals on failure.
+The update timer refreshes lists daily around 04:00 UTC with randomized delay. The watchdog checks endpoint identity and the live filter approximately every 30 seconds. A failed check requests shutdown if the same instance is still active or systemd properties cannot be read. If the endpoint is no longer active or has restarted, the journal shows `FIREWALL CHECK SKIPPED` and the next timer run checks the active instance. Certbot renews the certificate and invokes the deployment hook. The persistent tt-cert-reconcile.timer retries deployment at 02:00 and 14:00 UTC. An unchanged pair does not restart the endpoint. After a certificate change on a running endpoint, deployment waits about ten seconds for the active service and its configured listeners (local TCP for Caddy, TCP and UDP for standalone). Unrelated website or environment failures do not trigger rollback. The doctor command separately checks for a Certbot fullchain mismatch and less than 21 days of validity. Check timer status with `systemctl list-timers --all` and inspect journals on failure.
 
 For an existing project installation with the standard Certbot lineage and deploy hook, updating the checkout alone does not enable retries. After reviewing the new code, install the timer from /opt/tt-server as root. A pending certificate change can restart the running endpoint.
 
@@ -144,6 +158,10 @@ Certificate age is checked only when a new pair is deployed. An unchanged reconc
 
 ## Limitations and backlog
 
-IP filtering is not complete domain/service filtering and does not provide direct-routing fallback. Shared CDN addresses may cause overblocking or missed destinations. The watchdog is reactive, not an instantaneous fail-closed mechanism. Clean installation on both target systems, broader protocol testing, base host firewall, stronger runtime isolation, automatic core upgrade, automated restore and renewal/update failure testing remain pending.
+IP filtering is not complete domain/service filtering and does not provide direct-routing fallback. Shared CDN addresses may cause overblocking or missed destinations. The watchdog is reactive, not an instantaneous fail-closed mechanism. Clean installation across supported releases, broader protocol testing, base host firewall, stronger runtime isolation, automatic core upgrade, automated restore and renewal/update failure testing remain pending.
 
 See [architecture](docs/ARCHITECTURE.md), [security](docs/SECURITY.md) and [review journal](docs/REVIEW.md).
+
+### Caddy certificate deployment
+
+The certificate hook supports a first VPN pair and replacement on the staged local layout. See [permissions](docs/SECURITY.md#caddy-mode-certificate-boundary), [deployment behavior](docs/ARCHITECTURE.md#caddy-mode-certificate-deployment) and [interruption recovery](docs/INSTALL_RECOVERY.md#interrupted-caddy-certificate-deployment). Staging does not register a renewal hook or activate services.

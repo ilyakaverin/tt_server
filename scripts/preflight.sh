@@ -6,7 +6,7 @@ fail() { printf '%s\n' "$*" >&2; exit 1; }
 [ -r /etc/os-release ] || fail "Missing OS metadata"
 . /etc/os-release
 case "${ID:-}:${VERSION_ID:-}" in
-  ubuntu:26.04|debian:13) ;;
+  ubuntu:24.04|ubuntu:26.04|debian:13) ;;
   *) fail "Unsupported distribution" ;;
 esac
 [ "$(cat /proc/1/comm)" = systemd ] || fail "systemd required"

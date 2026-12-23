@@ -7,10 +7,10 @@ Use the [top-level Make targets](../README.md) from /opt/tt-server. The scripts 
 | preflight.sh | Check privileges, distribution, systemd, package state and cloud-init |
 | lock-path.sh | Prepare a private runtime lock path for shell or Python callers |
 | dependencies.sh | Install missing distribution packages under a lock |
-| install.sh | Coordinate a fresh install, network checks, wizard, filter, Certbot, units and diagnostics |
+| install.sh | Check conflicts before and after dependencies. Standalone runs the wizard, filter, Certbot, units and diagnostics. --caddy stages the verified endpoint, local configuration and account without activation |
 | prepare-storage.sh | Create private state, cache, configuration and backup directories |
 | install-endpoint.sh | Verify both downloads and unpack the pinned endpoint into a new directory |
-| endpoint-user.sh | Require a real directory and regular endpoint binary, reject symlinks, prepare the non-login account and check file access |
+| endpoint-user.sh | Require a real directory and regular endpoint binary, reject symlinks, allow pending certificates only for Caddy staging, prepare the non-login account and check file access |
 | fetch-lists.sh | Build a new candidate directory without changing the active filter |
 | firewall-ready.sh | Run initial activation or startup restoration and verification |
 | cert-deploy.sh | Deploy a managed Certbot certificate through the Python module |

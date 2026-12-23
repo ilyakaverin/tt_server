@@ -1,5 +1,7 @@
 # Work plan for the next implementation agent
 
+Current priority — [Caddy L4 integration](CADDY_L4_PLAN.md) · [Progress](PROGRESS.md). Keep the clean-host work below pending separate approval.
+
 Prepared on 2026-12-14 from the [re-audit](REVIEW.md#re-audit-after-remediation-main-at-ae42a6c) of main at ae42a6c. Read [AGENTS.md](../AGENTS.md) first. It overrides this plan.
 
 ## Ground rules

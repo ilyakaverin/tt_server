@@ -24,9 +24,9 @@ unshare -Ur bash tests/runtime_locks.sh
 bash tests/nftables_ordering.sh
 ```
 
-These checks use stubs or temporary units. The ordering test inspects dependencies without restarting services.
+These checks use stubs or temporary units. The ordering test verifies all five project services and three timers with systemd-analyze, substitutes a harmless endpoint executable and a fixture nftables unit, and inspects dependencies without restarting services.
 
-The install flow test requires unprivileged user, mount and network namespaces. It runs the checkout’s Makefile and scripts/install.sh against temporary filesystems, with simulated package management, network checks, wizard, feeds, firewall, Certbot, systemd and doctor. It checks startup order, retries, refusal to overwrite an installation and cleanup requests on failure. It cannot establish that the real services start or stop on either target OS.
+The install flow test requires unprivileged user, mount and network namespaces. It runs the checkout’s Makefile and scripts/install.sh against temporary filesystems, with simulated package management, network checks, wizard, feeds, firewall, Certbot, systemd and doctor. It checks startup order, retries, refusal to overwrite an installation and cleanup requests on failure. It cannot establish that the real services start or stop on any target OS.
 
 ShellCheck is an optional development check. Installation and runtime do not require it.
 
@@ -96,3 +96,45 @@ python3 -B -m tests.runtime_hardening --seconds 60 --feeds
 The check compares the installed unit with the checkout, runs doctor, checks for a separate mount namespace and reads NoNewPrivs, seccomp mode and capability masks from the main process. It rejects a changed invocation or changed limits. The per-second descriptor counts can miss short spikes. Record the observed range and soft and hard limits with the OS version, load and client protocols. The test generates no client load and sets no pass threshold for capacity.
 
 The optional feed check creates a private candidate under /var/cache/tt-server and removes it without staging, switching snapshots or applying rules. A worker failure fails the check. These observations cannot prove every sandbox directive is enforced. Verify successful startup and real TCP and UDP client traffic separately.
+
+### Optional isolated Caddy L4 check (1.1)
+
+On a disposable Linux runner outside production with Go 1.26.5, Python 3.11+, OpenSSL 3 and module download access, run `python3 -B tests/caddy_l4.py`. It builds a temporary Caddy with L4 and uses ephemeral loopback ports and synthetic TLS certificates. No root privileges required. Tests SNI routing and ALPN only, with no TrustTunnel or Telegram traffic.
+
+In CI, TT_TEST_ENDPOINT points at the verified temporary 1.3.1 executable. This also runs tests/l4_endpoint.py using a temporary Go standard library HTTP/2 probe, random credentials and Linux loopback sockets. It checks CONNECT _check authentication and the endpoint TCP peer while TLS is open. No external destination is contacted by the probe.
+
+The coexistence workflow checks the pinned Linux CLI archive digest and runs the upstream relay carrier suite against an echo backend. A temporary Go overlay points the relay fixture through the shared L4 listener. The client uses SOCKS mode with a temporary certificate and credentials.
+
+The Ubuntu 24.04 prerequisites workflow runs bootstrap only on a disposable GitHub runner. Where AppArmor restricts unprivileged user namespaces, the workflow grants userns to its temporary copy of unshare only and removes the profile on exit. This is a test prerequisite, not part of server installation.
+
+The twelve Caddy install-flow cases use stubbed socket and systemd output. They cover staging, ownership conflicts, missing listeners, inactive service, a missing main PID, port and unit races during package installation, existing state and socket inspection failure. The eleven standalone cases include separate TCP and UDP conflicts. Only the standalone scenarios reach the simulated wizard and service lifecycle.
+
+The Ubuntu job also installs the pinned binary on its disposable runner and checks that the dedicated account can read but cannot edit the staged profile. The L4 job uses the same profile generator, then supplies temporary test certificates. Neither step deploys the systemd unit or tests the production firewall.
+
+In disposable namespaces, run firewall_egress.sh and firewall_guard.sh with argument 8443 for the Caddy layout or 443 for standalone. Each egress run covers three UIDs, two IP families, TCP and UDP and two destination classes. firewall_caddy.sh adds a synthetic loopback block to exercise the TCP reply exception and UDP denial, then compares a separate table before and after the test.
+
+The L4 job checks the real local listener and TLS probe on the isolated frontend port using the temporary CA. Unit tests cover PID mismatches, wildcard binds, unexpected UDP, certificate and ALPN mismatch, broken routing and watchdog restart handling. A live systemd deployment and off-host reachability require separate testing.
+
+## HTTP-01 integration
+
+The isolated ACME workflow downloads Pebble v2.10.3 as a test-only CA, builds the L4-enabled Caddy and installs Certbot on an ephemeral runner. The issuance step runs with only loopback in a private network namespace and temporary mounts for hostname resolution, the webroot and Certbot state. The relay uses Caddy internal TLS. The test verifies a VPN challenge and certificate, rejects non-challenge paths, checks cleanup and compares the relay certificate and Caddy PID before and after issuance. It does not contact a public CA.
+
+For certificate publication the ACME fixture performs two explicit issuances against Pebble, verifies the real service group's access and the denial of access to the Certbot key, Caddy state and backups, and checks mismatch rejection. A simulated readiness failure exercises directory rollback with real files. The service manager calls are mocked. This does not exercise scheduled renewal.
+
+The renewal phase forces Certbot renewal against Pebble, invokes the deploy hook with a simulated inactive endpoint and compares both deployed files with the renewed lineage. Caddy automatically rotates a short-lived internal certificate. The pinned tproxy-server test package uses a local echo backend. The client verifies fresh HTTPS connections and echoes on a single WebSocket until both renewals are observed. This does not cover live Telegram traffic or production SNI routing.
+
+## Shared gateway in the L4 job
+
+The workflow passes the synthetic keys, Caddy and HTTP/2 probe from the earlier smoke test to gateway.sh in a private runner directory. Run only on a disposable runner. The script starts three network namespaces with no Internet route. Only the server namespace has a route to the origin alias 192.0.0.9, assigned to the observer's loopback. The endpoint rejects documentation destinations with its default private-network policy. Keep that policy enabled. Never run the origin or client probes against an external network.
+
+The official SOCKS client sends TCP, UDP echo and a DNS query to the observer through the rendered L4 gateway. The observer checks the source IP of each flow. The pinned relay fixture verifies a single WebSocket across the checks using a local echo backend. The test checks the server-side client-facing IPv4 address for closed TCP ports 8080, 8443 and 8444. This covers neither public reachability nor system-wide DNS routing.
+
+## Firewall loss with a running relay
+
+The L4 workflow runs gateway_watch.sh only on a fresh GitHub-hosted Ubuntu VM after gateway.sh. It creates a dedicated user, installs temporary copies of project units and places the endpoint and watchdog in a named network namespace. The privileged startup gate explicitly enters the same namespace. The VM is discarded afterwards. Never run this script on a working server.
+
+The test waits for a successful timer check, deletes only the isolated tt_filter table, and requires a failed watchdog, a successful stop job, an inactive endpoint and no listener on 8443. The relay fixture must keep its WebSocket and return another echo. The elapsed time is one sample. See the [security notes](../docs/SECURITY.md#detection-window-after-filter-loss).
+
+## Offline lifecycle guest
+
+The reproducible build workflow uses lifecycle_vm.sh on a disposable GitHub runner. It creates a fresh Ubuntu 24.04 disk and boots QEMU without a NIC or shared host mount. The guest-only lifecycle_guest.sh installs the fixture services inside that disk, replaces test certificates, samples idle usage, restarts services, reboots the guest and restores stock HTTPS. Never run this guest script directly on a host. The [review journal](../docs/REVIEW.md) separates guest checks from the network and ACME tests.

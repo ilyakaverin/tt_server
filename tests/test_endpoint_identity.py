@@ -73,17 +73,25 @@ ExecStartPre={ path=/bin/sh ; argv[]=/bin/sh /opt/tt-server/scripts/firewall-rea
 
     ACTIVE = "ActiveState=active\nInvocationID=" + "a" * 32
 
-    def watch(self, after=None, *, before=ACTIVE, unit=None, table_error=None):
+    def watch(self, after=None, *, before=ACTIVE, unit=None, table_error=None, port=443):
         replies = [before, b"991", unit or self.show.return_value, after]
         self.show.side_effect = replies
         config = self.root / "firewall.json"
-        config.write_text('{"interface":"eth0","addresses":[],"port":443}')
+        config.write_text('{"interface":"eth0","addresses":[],"port":%d}' % port)
         with patch.object(firewall_watch, "Path", return_value=config), \
                 patch.object(firewall_watch, "check_identity", self.check), \
                 patch.object(firewall_watch, "check", side_effect=table_error) as guard, \
                 patch("builtins.print") as log:
             firewall_watch.main()
             return log.call_args.args[0], guard.call_count
+
+    def test_local_policy_failure_rechecks_invocation(self):
+        with patch.object(firewall_watch, "validate", side_effect=ValueError("policy")):
+            with self.assertRaisesRegex(ValueError, "policy"):
+                self.watch(self.ACTIVE, port=8443)
+            message, calls = self.watch(self.ACTIVE.replace("a" * 32, "b" * 32), port=8443)
+            self.assertIn("SKIPPED", message)
+            self.assertEqual(calls, 0)
 
     def test_watchdog_ready(self):
         self.assertEqual(self.watch(), ("FIREWALL READY", 1))

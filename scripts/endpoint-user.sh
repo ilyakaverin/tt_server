@@ -20,7 +20,12 @@ check_path() {
 check_path /opt/trusttunnel dir
 cd /opt/trusttunnel
 check_path trusttunnel_endpoint file
-for f in vpn.toml hosts.toml credentials.toml rules.toml certs/cert.pem certs/key.pem; do
+case "${1:-}" in
+    --pending-certificate) set -- vpn.toml hosts.toml credentials.toml ;;
+    '') set -- vpn.toml hosts.toml credentials.toml rules.toml certs/cert.pem certs/key.pem ;;
+    *) exit 1 ;;
+esac
+for f do
     [ -f "$f" ] && [ ! -L "$f" ] || exit 1
 done
 [ -d certs ] && [ ! -L certs ] || exit 1
@@ -35,18 +40,18 @@ fi
 [ "$(id -u trusttunnel)" -ne 0 ]
 [ "$(id -gn trusttunnel)" = trusttunnel ]
 [ "$(getent passwd trusttunnel | cut -d: -f7)" = /usr/sbin/nologin ]
-chown root:trusttunnel vpn.toml hosts.toml credentials.toml rules.toml certs certs/cert.pem certs/key.pem
-chmod 640 vpn.toml hosts.toml credentials.toml rules.toml certs/cert.pem certs/key.pem
+chown root:trusttunnel "$@" certs
+chmod 640 "$@"
 chmod 750 certs
 chown root:trusttunnel . trusttunnel_endpoint
 chmod 0750 . trusttunnel_endpoint
 # Expand $f in the service user's shell.
 # shellcheck disable=SC2016
 runuser -u trusttunnel -- sh -ec '
-    for f in vpn.toml hosts.toml credentials.toml rules.toml certs/cert.pem certs/key.pem; do
+    for f do
         test -r "$f"
         test ! -w "$f"
         echo "$f: PASS"
     done
     ./trusttunnel_endpoint --version
-'
+' sh "$@"

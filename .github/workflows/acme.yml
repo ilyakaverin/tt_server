@@ -1,0 +1,56 @@
+name: Isolated VPN HTTP-01
+on:
+  push:
+    branches: [main]
+    paths: &watched_paths
+      - .github/workflows/acme.yml
+      - templates/caddy-http01.caddy
+      - lib/acme_webroot.py
+      - lib/cert_pair.py
+      - lib/cert_deploy.py
+      - tests/acme_pair.py
+      - tests/relay_renewal_test.go
+      - scripts/cert-deploy.sh
+      - tests/test_cert_pair.py
+      - tests/test_cert_deploy.py
+      - tests/acme_webroot.sh
+      - tests/test_acme_webroot.py
+      - tests/caddy_l4.py
+  pull_request:
+    branches: [main]
+    paths: *watched_paths
+permissions:
+  contents: read
+jobs:
+  webroot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.5'
+          cache: false
+      - uses: actions/checkout@v6
+        with:
+          repository: telegramdesktop/tproxy-server
+          ref: c8adb8b7c6b7fc46c12ae3acb68be9070c26a8e8
+          path: relay
+          persist-credentials: false
+      - name: Prepare CI-only ACME server and Caddy L4
+        run: |
+          shellcheck tests/acme_webroot.sh
+          python3 -B -m unittest tests.test_acme_webroot tests.test_cert_deploy tests.test_cert_pair
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends certbot
+          sudo mkdir -p /etc/letsencrypt /etc/tt-server
+          cp tests/relay_renewal_test.go relay/internal/server/
+          (cd relay && go test -c -o "$RUNNER_TEMP/relay-test" ./internal/server)
+          sudo useradd --system --user-group --no-create-home --shell /usr/sbin/nologin trusttunnel
+          GOBIN="$RUNNER_TEMP" go install github.com/letsencrypt/pebble/v2/cmd/pebble@v2.10.3
+          mkdir "$RUNNER_TEMP/build"
+          PYTHONPATH="$PWD" python3 -B -c 'import os, tests.caddy_l4 as l4; os.chdir(os.environ["RUNNER_TEMP"] + "/build"); l4.build()'
+      - name: Issue and renew VPN and relay certificates
+        run: sudo bash tests/acme_webroot.sh "$RUNNER_TEMP/build/caddy" "$RUNNER_TEMP/pebble" "$RUNNER_TEMP/relay-test"

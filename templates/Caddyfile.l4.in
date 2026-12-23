@@ -1,0 +1,71 @@
+{
+	email {$ACME_EMAIL}
+	admin off
+	auto_https disable_redirects
+	servers 127.0.0.1:8444 {
+		protocols h1 h2
+		timeouts {
+			read_header 10s
+			read_body 60s
+		}
+		listener_wrappers {
+			proxy_protocol {
+				fallback_policy require
+				timeout 5s
+			}
+			tls
+		}
+	}
+	servers {
+		protocols h1 h2
+		timeouts {
+			read_header 10s
+			read_body 60s
+		}
+	}
+	layer4 {
+		tcp/:443 {
+			@relay tls sni RELAY_HOST
+			route @relay {
+				proxy {
+					proxy_protocol v2
+					upstream 127.0.0.1:8444
+				}
+			}
+			@vpn tls sni VPN_HOST
+			route @vpn {
+				proxy 127.0.0.1:8443
+			}
+			route {
+				close
+			}
+		}
+	}
+}
+
+import caddy-http01.caddy VPN_HOST
+
+http://RELAY_HOST {
+	redir https://RELAY_HOST{uri} 308
+}
+
+https://RELAY_HOST:8444 {
+	bind 127.0.0.1
+	encode zstd gzip
+	header {
+		-Via
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	}
+	reverse_proxy 127.0.0.1:8080 {
+		transport http {
+			response_header_timeout 40s
+		}
+	}
+	handle_errors {
+		header {
+			Cache-Control "no-store"
+			Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		}
+		respond "{http.error.status_code} {http.error.status_text}" {http.error.status_code}
+	}
+}
