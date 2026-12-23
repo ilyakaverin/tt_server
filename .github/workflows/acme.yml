@@ -1,8 +1,8 @@
 name: Isolated VPN HTTP-01
 on:
   push:
-    branches: [feature/caddy-l4-integration]
-    paths:
+    branches: [main]
+    paths: &watched_paths
       - .github/workflows/acme.yml
       - templates/caddy-http01.caddy
       - lib/acme_webroot.py
@@ -16,6 +16,9 @@ on:
       - tests/acme_webroot.sh
       - tests/test_acme_webroot.py
       - tests/caddy_l4.py
+  pull_request:
+    branches: [main]
+    paths: *watched_paths
 permissions:
   contents: read
 jobs:

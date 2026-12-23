@@ -1,8 +1,8 @@
 name: Caddy L4 smoke test
 on:
   push:
-    branches: [feature/caddy-l4-integration]
-    paths:
+    branches: [main]
+    paths: &watched_paths
       - lib/caddy_health.py
       - lib/endpoint_health.py
       - lib/caddy_endpoint.py
@@ -23,6 +23,9 @@ on:
       - scripts/install-endpoint.sh
       - config/trusttunnel.sha256
       - .github/workflows/caddy-l4.yml
+  pull_request:
+    branches: [main]
+    paths: *watched_paths
 permissions:
   contents: read
 jobs:

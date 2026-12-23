@@ -4,7 +4,7 @@
 
 ## Before staging
 
-1. Use a supported x86_64 system with systemd and a trusted root-owned checkout of the integration branch at `/opt/tt-server`. Follow the [common requirements](../README.md#requirements). Have make, Bash, ss and nft available before starting. Do not run standalone bootstrap first.
+1. Use a supported x86_64 system with systemd and a trusted root-owned checkout of the reviewed revision at `/opt/tt-server`. Follow the [common requirements](../README.md#requirements). Have make, Bash, ss and nft available before starting. Do not run standalone bootstrap first.
 2. Keep SSH and provider-console access. Confirm that the main process of the active `caddy.service` owns TCP 80 and 443 exclusively. TCP 8443 and 8444 must be free. No existing endpoint, managed filter table or active snapshot is supported.
 3. Choose a separate lowercase VPN hostname. Its IPv4 answers must belong to the default interface. Check DNS externally too. The installer cannot determine whether a name is already assigned to a Caddy route.
 4. Use a dedicated account for the endpoint. If a trusttunnel user or group already exists, confirm that no other service or login uses it.

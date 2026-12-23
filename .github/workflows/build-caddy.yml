@@ -1,8 +1,8 @@
 name: Reproducible Caddy L4
 on:
   push:
-    branches: [feature/caddy-l4-integration]
-    paths:
+    branches: [main]
+    paths: &watched_paths
       - .github/workflows/build-caddy.yml
       - scripts/build-caddy-l4.sh
       - tests/caddy_l4.py
@@ -14,6 +14,9 @@ on:
       - tests/caddy_rollback.sh
       - tests/lifecycle_guest.sh
       - tests/lifecycle_vm.sh
+  pull_request:
+    branches: [main]
+    paths: *watched_paths
 permissions:
   contents: read
 jobs:

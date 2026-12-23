@@ -1,8 +1,8 @@
 name: Ubuntu 24.04 prerequisites
 on:
   push:
-    branches: [feature/caddy-l4-integration]
-    paths:
+    branches: [main]
+    paths: &watched_paths
       - lib/caddy_health.py
       - lib/endpoint_health.py
       - lib/doctor.py
@@ -35,6 +35,9 @@ on:
       - tests/firewall_activate.sh
       - tests/firewall_transaction.sh
       - tests/firewall_replies.sh
+  pull_request:
+    branches: [main]
+    paths: *watched_paths
 permissions:
   contents: read
 jobs:
