@@ -651,3 +651,5 @@ The [Caddy build and lifecycle job](https://github.com/ilyakaverin/tt_server/act
 ## 2026-12-27 · Watchdog timeout recovery
 
 A five-second systemctl show timeout triggered the failure handler. The subsequent filter check passed. A managed start restored local h2 and DNS checks and two scheduled watchdog checks passed. No external client verification. Tests cover transient lookup failure, retry exhaustion, unchanged filter failure and deadline expiry.
+
+At 09c802b all 115 local tests and [Ubuntu](https://github.com/ilyakaverin/tt_server/actions/runs/52031625530), [Caddy routing](https://github.com/ilyakaverin/tt_server/actions/runs/52031625560) and [offline VM checks](https://github.com/ilyakaverin/tt_server/actions/runs/52031625471) passed. Deployed both Python modules after backing up and comparing the installed originals. Direct guard, doctor, VPN UID DNS and three scheduled guard checks passed with unchanged service invocations. No external client session observed. Timeouts were simulated in tests only.
