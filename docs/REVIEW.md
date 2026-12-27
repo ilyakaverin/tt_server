@@ -647,3 +647,7 @@ The [HTTP-01 fixture](https://github.com/ilyakaverin/tt_server/actions/runs/5135
 - #28. Three restarts with the real timer enabled completed without a stop job. Deliberate table loss caused the watchdog to invoke the stop service. Explicit restart restored filtering and doctor passed. These observations supplement the simulated invocation-change tests. They do not prove every race interleaving or eliminate the window between the final state read and shutdown.
 
 The [Caddy build and lifecycle job](https://github.com/ilyakaverin/tt_server/actions/runs/51405683062/job/158836345470) passed and produced the caddy-l4-linux-amd64 artifact. No production service or firewall operations.
+
+## 2026-12-27 · Watchdog timeout recovery
+
+A five-second systemctl show timeout triggered the failure handler. The subsequent filter check passed. A managed start restored local h2 and DNS checks and two scheduled watchdog checks passed. No external client verification. Tests cover transient lookup failure, retry exhaustion, unchanged filter failure and deadline expiry.

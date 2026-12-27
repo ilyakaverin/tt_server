@@ -28,8 +28,8 @@ DropInPaths=
 ExecStartPre={ path=/bin/sh ; argv[]=/bin/sh /opt/tt-server/scripts/firewall-ready.sh ; ignore_errors=no ; start_time=[n/a] ; pid=16 ; code=exited ; status=0 }
 """
 
-    def check(self, uid=991):
-        identity.check_identity(uid, cgroups=self.root, proc=self.root)
+    def check(self, uid=991, **kwargs):
+        identity.check_identity(uid, cgroups=self.root, proc=self.root, **kwargs)
 
     def test_project_unit(self):
         self.check()
@@ -73,9 +73,9 @@ ExecStartPre={ path=/bin/sh ; argv[]=/bin/sh /opt/tt-server/scripts/firewall-rea
 
     ACTIVE = "ActiveState=active\nInvocationID=" + "a" * 32
 
-    def watch(self, after=None, *, before=ACTIVE, unit=None, table_error=None, port=443):
+    def watch(self, after=None, *, before=ACTIVE, unit=None, table_error=None, port=443, sequence=None):
         replies = [before, b"991", unit or self.show.return_value, after]
-        self.show.side_effect = replies
+        self.show.side_effect = sequence or replies
         config = self.root / "firewall.json"
         config.write_text('{"interface":"eth0","addresses":[],"port":%d}' % port)
         with patch.object(firewall_watch, "Path", return_value=config), \
@@ -92,6 +92,35 @@ ExecStartPre={ path=/bin/sh ; argv[]=/bin/sh /opt/tt-server/scripts/firewall-rea
             message, calls = self.watch(self.ACTIVE.replace("a" * 32, "b" * 32), port=8443)
             self.assertIn("SKIPPED", message)
             self.assertEqual(calls, 0)
+
+    def test_one_timeout_recovers_during_state_or_identity_read(self):
+        for index in (0, 2):
+            self.show.reset_mock()
+            replies = [self.ACTIVE, b"991", self.show.return_value]
+            replies.insert(index, subprocess.TimeoutExpired("systemctl", 5))
+            self.assertEqual(self.watch(sequence=replies), ("FIREWALL READY", 1))
+            self.assertEqual(self.show.call_args_list[index].kwargs["timeout"], 5)
+            self.assertEqual(self.show.call_args_list[index+1].kwargs["timeout"], 2)
+
+    def test_timeout_budget_is_shared(self):
+        timeout = subprocess.TimeoutExpired("systemctl", 5)
+        with self.assertRaises(subprocess.TimeoutExpired):
+            self.watch(sequence=[timeout, timeout])
+        self.assertEqual(self.show.call_count, 2)
+        with self.assertRaises(subprocess.TimeoutExpired):
+            self.watch(sequence=[timeout, self.ACTIVE, b"991", timeout, self.ACTIVE])
+
+    def test_timeout_on_recheck_preserves_failure(self):
+        replies = [self.ACTIVE, b"991", self.show.return_value,
+                   subprocess.TimeoutExpired("systemctl", 5), self.ACTIVE]
+        with self.assertRaisesRegex(ValueError, "table mismatch"):
+            self.watch(sequence=replies, table_error=ValueError("table mismatch"))
+
+    def test_expired_budget_fails_closed(self):
+        with patch("time.monotonic", side_effect=[0, 13]):
+            with self.assertRaises(TimeoutError):
+                self.watch()
+        self.show.assert_not_called()
 
     def test_watchdog_ready(self):
         self.assertEqual(self.watch(), ("FIREWALL READY", 1))

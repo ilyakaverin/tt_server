@@ -7,14 +7,14 @@ CGROUP = "/system.slice/" + UNIT
 GATE = "/bin/sh /opt/tt-server/scripts/firewall-ready.sh"
 
 
-def check_identity(uid, *, cgroups=Path("/sys/fs/cgroup"), proc=Path("/proc")):
+def check_identity(uid, *, cgroups=Path("/sys/fs/cgroup"), proc=Path("/proc"), timeout=5):
     if uid <= 0:
         raise ValueError("expected a non-root trusttunnel UID")
     output = subprocess.check_output([
         "systemctl", "show", "--all", "--no-pager",
         "--property=User,FragmentPath,DropInPaths,ExecStartPre,MainPID,ControlGroup",
         UNIT,
-    ], text=True, timeout=5)
+    ], text=True, timeout=timeout)
     props = {}
     for line in output.splitlines():
         key, value = line.split("=", 1)
