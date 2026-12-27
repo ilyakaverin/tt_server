@@ -14,6 +14,8 @@ on:
       - tests/caddy_rollback.sh
       - tests/lifecycle_guest.sh
       - tests/lifecycle_vm.sh
+      - lib/firewall_watch.py
+      - lib/endpoint_identity.py
       - tests/acceptance_guest.sh
       - tests/runtime_hardening.py
       - tests/nftables_restart.py
